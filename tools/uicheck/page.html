@@ -1,0 +1,26 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="/iske/wrappers/js/dom/iske.css">
+<style>
+@font-face{font-family:'Noto Sans';font-weight:400;src:url(/fonts/NotoSans.ttf)}
+@font-face{font-family:'Noto Sans';font-weight:500;src:url(/fonts/NotoSans-Medium.ttf)}
+@font-face{font-family:'Noto Sans';font-weight:600 700;src:url(/fonts/NotoSans-SemiBold.ttf)}
+@font-face{font-family:'Material Symbols Outlined';src:url(/fonts/MaterialSymbolsOutlined.ttf);font-display:block}
+body{margin:0}.phone{font-family:'Noto Sans';width:412px;height:915px;border:0;border-radius:0;margin:0}
+</style></head><body>
+<div class="phone" id="phone"></div>
+<script type="module">
+// Draws one case with Iske's DOM wrapper, with the same fonts as Reel.
+import { createApp, initState, act } from '/iske/impl/js/index.js';
+import { mount } from '/iske/wrappers/js/dom/src/mount.js';
+const q = new URLSearchParams(location.search);
+const get = p => fetch(p).then(r => r.ok ? r.text() : '');
+const base = '/cases/' + q.get('case');
+const [layout, data, actions, style] = await Promise.all([get(base + '.layout'), get(base + '.data.json'), get(base + '.actions.json'), get('/iske/spec/default.style')]);
+await Promise.all([document.fonts.load('16px "Noto Sans"'), document.fonts.load('500 16px "Noto Sans"'), document.fonts.load('600 16px "Noto Sans"'), document.fonts.load('24px "Material Symbols Outlined"', 'help')]);
+const app = createApp({ layout, style });
+let store = { state: initState(app), data: JSON.parse(data) };
+for (const a of JSON.parse(actions || '[]')) store = act(app, store, a).store;
+window.ISKE = mount(document.getElementById('phone'), { app, store, env: { dark: q.get('dark') === '1' }, msym: true, onEffect: () => {} });
+document.body.dataset.ready = '1';
+</script></body></html>

@@ -8,6 +8,8 @@ import ttf "vendor:sdl3/ttf"
 
 Face :: enum u8 {
 	Body, // Noto Sans
+	Medium, // Noto Sans, weight 500 (M3 labels)
+	Semibold, // Noto Sans, weight 600 (titles)
 	Icons, // Material Symbols: draw an icon by its codepoint
 }
 
@@ -37,13 +39,15 @@ Text :: struct {
 	fonts:  map[Font_Key]^ttf.Font,
 }
 
-text_open :: proc(renderer: rawptr, body_path, icon_path: string) -> (Text, bool) {
+// text_open: paths gives each face's font file.
+text_open :: proc(renderer: rawptr, paths: [Face]string) -> (Text, bool) {
 	if !ttf.Init() {
 		return {}, false
 	}
 	t := Text{engine = ttf.CreateRendererTextEngine((^sdl.Renderer)(renderer))}
-	t.paths[.Body] = strings.clone_to_cstring(body_path)
-	t.paths[.Icons] = strings.clone_to_cstring(icon_path)
+	for path, face in paths {
+		t.paths[face] = strings.clone_to_cstring(path)
+	}
 	return t, t.engine != nil
 }
 
@@ -53,8 +57,9 @@ text_close :: proc(t: ^Text) {
 	}
 	delete(t.fonts)
 	ttf.DestroyRendererTextEngine(t.engine)
-	delete(t.paths[.Body])
-	delete(t.paths[.Icons])
+	for path in t.paths {
+		delete(path)
+	}
 	ttf.Quit()
 	t^ = {}
 }
@@ -66,6 +71,11 @@ font_get :: proc(t: ^Text, face: Face, px: int, outline := 0) -> ^ttf.Font {
 		return f
 	}
 	f := ttf.OpenFont(t.paths[face], f32(key.px))
+	// Light hinting with subpixel advances: the widths browsers and the
+	// platforms' own text give (full hinting rounds each advance).
+	if f != nil {
+		ttf.SetFontHinting(f, .LIGHT_SUBPIXEL)
+	}
 	if f != nil && key.outline > 0 {
 		_ = ttf.SetFontOutline(f, c.int(key.outline))
 	}

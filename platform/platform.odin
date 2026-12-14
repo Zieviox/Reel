@@ -190,6 +190,28 @@ shape_fill :: proc(p: ^Platform, points: [][2]f32, color: Color) {
 	sdl.RenderGeometry(p.renderer, nil, &verts[0], c.int(n), &idx[0], c.int(len(idx)))
 }
 
+// band_fill fills the band between two closed contours with the same number
+// of points (rings, rounded borders). All first triangles, then all second
+// ones: see grid_indices_build.
+band_fill :: proc(p: ^Platform, outer, inner: [][2]f32, color: Color) {
+	n := len(outer)
+	if n < 3 || len(inner) != n {
+		return
+	}
+	verts := make([]sdl.Vertex, 2 * n, context.temp_allocator)
+	for i in 0 ..< n {
+		verts[i] = sdl.Vertex{{outer[i].x, outer[i].y}, {color.r, color.g, color.b, color.a}, {}}
+		verts[n + i] = sdl.Vertex{{inner[i].x, inner[i].y}, {color.r, color.g, color.b, color.a}, {}}
+	}
+	idx := make([]c.int, 6 * n, context.temp_allocator)
+	for i in 0 ..< n {
+		a, b := c.int(i), c.int((i + 1) % n)
+		copy(idx[3 * i:], []c.int{a, b, c.int(n) + b})
+		copy(idx[3 * (n + i):], []c.int{a, c.int(n) + b, c.int(n) + a})
+	}
+	sdl.RenderGeometry(p.renderer, nil, &verts[0], c.int(2 * n), &idx[0], c.int(len(idx)))
+}
+
 // pixels_read copies the drawn frame as RGBA8 (screenshots, tests, export).
 pixels_read :: proc(p: ^Platform, allocator := context.allocator) -> (pixels: []u8, w, h: int) {
 	s := sdl.RenderReadPixels(p.renderer, nil)

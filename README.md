@@ -6,7 +6,7 @@ Export a video or a playable. Targets: Windows, Linux, Android (equal).
 
 Stack: Odin core, SDL3, Iske (UI description language), Clay. Every library sits behind one wrapper.
 
-Design: `design/` (proposal, UX plan). Status: **step 3 of the build: the playback window** (layers, subtitles, click mode, tucked bar).
+Design: `design/` (proposal, UX plan). Status: **step 6 of the build: the `ui` package draws Iske with Clay**. The editor screens (step 7) come next.
 It has run headless only (SDL offscreen + software renderer), not yet on a real screen or on Android.
 
 ## Layout
@@ -18,6 +18,8 @@ It has run headless only (SDL offscreen + software renderer), not yet on a real 
 | `platform/` | SDL3 wrapper: window, events, textures, 2D drawing. Only package that imports SDL3. |
 | `text/` | SDL3_ttf wrapper: fonts, measure, draw. |
 | `img/` | Picture decoder wrapper (`core:image`: PNG, JPEG, BMP, TGA, QOI). |
+| `ui/` | Iske + Clay wrapper: reads `.layout`/`.style`, draws the Iske view with Clay through `platform/` and `text/`, sends taps and typing back. Only package that imports Iske or Clay. |
+| `iske/` | A pinned copy of Iske's Odin parts (`impl/odin`, `wrappers/odin/clay`); `iske/PIN` = the commit. `tools/iske_pull.sh` updates it. |
 | `app/` | The shell: owns state, runs the loop, draws the screen. `main.odin` = desktop entry. |
 | `assets/fonts/` | Noto Sans + a Material Symbols subset (licenses inside; `tools/fonts_build.py` makes them). |
 | `tests/` | Headless tests for `core/` and `store/`. |
@@ -26,6 +28,8 @@ It has run headless only (SDL offscreen + software renderer), not yet on a real 
 | `tools/shot/` | Draws given frames headless and saves them as TGA (for checks without a screen). |
 | `tools/bench/` | Speed check of `frame_build` on a big project. |
 | `tools/fnlen.py` | Checks the 30-line limit per proc. |
+| `tools/uishot/` | Draws one Iske case with the `ui` package, headless, and prints each text's place (dp). |
+| `tools/uicheck/` | Draws a case with Iske's DOM wrapper (browser) and with `ui`, and lists the texts that differ (see its README). |
 
 ## Core in one screen
 

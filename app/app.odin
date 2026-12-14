@@ -49,9 +49,7 @@ app_open :: proc(a: ^App, dir, fonts: string, headless := false) -> bool {
 	if !ok {
 		return false
 	}
-	body, _ := filepath.join({fonts, "NotoSans.ttf"}, context.temp_allocator)
-	icons, _ := filepath.join({fonts, "MaterialSymbolsOutlined.ttf"}, context.temp_allocator)
-	a.text, ok = tx.text_open(pf.renderer_handle_get(&a.plat), body, icons)
+	a.text, ok = tx.text_open(pf.renderer_handle_get(&a.plat), font_paths_get(fonts))
 	if !ok {
 		return false
 	}
@@ -60,6 +58,20 @@ app_open :: proc(a: ^App, dir, fonts: string, headless := false) -> bool {
 	a.last = pf.time_get()
 	a.running = true
 	return true
+}
+
+font_paths_get :: proc(fonts: string) -> [tx.Face]string {
+	names := [tx.Face]string {
+		.Body   = "NotoSans.ttf",
+		.Medium = "NotoSans-Medium.ttf",
+		.Semibold = "NotoSans-SemiBold.ttf",
+		.Icons  = "MaterialSymbolsOutlined.ttf",
+	}
+	out: [tx.Face]string
+	for name, face in names {
+		out[face], _ = filepath.join({fonts, name}, context.temp_allocator)
+	}
+	return out
 }
 
 app_close :: proc(a: ^App) {
