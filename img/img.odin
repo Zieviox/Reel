@@ -2,12 +2,13 @@
 // BMP, TGA, QOI). Pure Odin, so it builds the same on every platform.
 package img
 
+import "core:bytes"
 import "core:image"
 import _ "core:image/bmp"
 import _ "core:image/jpeg"
 import _ "core:image/png"
 import _ "core:image/qoi"
-import _ "core:image/tga"
+import "core:image/tga"
 
 // Pixels is RGBA8, row by row, no padding.
 Pixels :: struct {
@@ -28,6 +29,14 @@ pixels_load :: proc(path: string, allocator := context.allocator) -> (Pixels, bo
 
 pixels_delete :: proc(p: Pixels) {
 	delete(p.data)
+}
+
+// pixels_save writes RGBA8 pixels as a TGA file (for headless shots).
+pixels_save :: proc(path: string, p: Pixels) -> bool {
+	im := image.Image{width = p.w, height = p.h, channels = 4, depth = 8}
+	bytes.buffer_init(&im.pixels, p.data)
+	defer bytes.buffer_destroy(&im.pixels)
+	return tga.save_to_file(path, &im) == nil
 }
 
 // size_read gives the size of an image file (for the library).

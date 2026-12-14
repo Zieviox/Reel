@@ -4,10 +4,7 @@
 // Used to check the look without a device; measures draw time too.
 package shot
 
-import "core:bytes"
 import "core:fmt"
-import "core:image"
-import "core:image/tga"
 import "core:os"
 import "core:path/filepath"
 import "core:strconv"
@@ -15,16 +12,14 @@ import "core:strings"
 import "core:time"
 import app "../../app"
 import core "../../core"
+import img "../../img"
 import pf "../../platform"
 
 shot_save :: proc(a: ^app.App, path: string) {
 	px, w, h := pf.pixels_read(&a.plat, context.temp_allocator)
-	im := image.Image{width = w, height = h, channels = 4, depth = 8}
-	bytes.buffer_init(&im.pixels, px)
-	if err := tga.save_to_file(path, &im); err != nil {
-		fmt.eprintln("cannot write", path, err)
+	if !img.pixels_save(path, {px, w, h}) {
+		fmt.eprintln("cannot write", path)
 	}
-	bytes.buffer_destroy(&im.pixels)
 }
 
 // shot_draw draws one "[look:]frame" argument and saves it as shot-<i>.tga.

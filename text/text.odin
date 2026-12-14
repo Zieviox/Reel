@@ -59,6 +59,7 @@ text_close :: proc(t: ^Text) {
 	t^ = {}
 }
 
+@(private)
 font_get :: proc(t: ^Text, face: Face, px: int, outline := 0) -> ^ttf.Font {
 	key := Font_Key{face, max(px, 1), max(outline, 0)}
 	if f, ok := t.fonts[key]; ok {
