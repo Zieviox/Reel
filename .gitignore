@@ -1,0 +1,4 @@
+*.bin
+tests/tests
+tools/bench/bench
+/build/
