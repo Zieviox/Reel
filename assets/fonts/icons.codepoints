@@ -58,3 +58,6 @@ open_in_new e89e
 push_pin f10d
 refresh e5d5
 stop e047
+grid_view e9b0
+view_timeline eb85
+movie e404

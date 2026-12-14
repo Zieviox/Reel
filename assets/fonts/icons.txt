@@ -58,3 +58,6 @@ open_in_new
 push_pin
 refresh
 stop
+grid_view
+view_timeline
+movie

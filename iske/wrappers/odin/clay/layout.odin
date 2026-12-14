@@ -58,7 +58,7 @@ fit :: proc(min: f32 = 0) -> clay.SizingAxis {
 hit_add :: proc(u: ^Ui, k: string, tap: iske.Value, hold: iske.Value = nil) -> clay.ElementId {
 	id := clay.ID(k)
 	if tap != nil || hold != nil {
-		u.hits[id.id] = Hit{k, tap, hold}
+		u.hits[id.id] = Hit{k = k, tap = tap, hold = hold}
 	}
 	return id
 }

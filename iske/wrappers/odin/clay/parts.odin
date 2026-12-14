@@ -231,7 +231,8 @@ custom_layout :: proc(u: ^Ui, v: iske.Value, inset: bool) {
 	}
 	k := str(v, "k")
 	append(&u.customs, Draw{kind = .Custom, text = name, key = k})
-	id := hit_add(u, k, on_get(v, "tap"), on_get(v, "hold"))
+	id := clay.ID(k)
+	u.hits[id.id] = Hit{k, on_get(v, "tap"), on_get(v, "hold"), name}
 	data := rawptr(uintptr(len(u.customs)))
 	if clay.UI(id)({layout = {sizing = {grow(), grow()}}, custom = {customData = data}}) {}
 }

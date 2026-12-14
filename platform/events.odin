@@ -1,5 +1,6 @@
 package platform
 
+import "core:strings"
 import sdl "vendor:sdl3"
 
 Event_Kind :: enum u8 {
@@ -10,6 +11,7 @@ Event_Kind :: enum u8 {
 	Pointer_Up,
 	Wheel,
 	Key,
+	Text, // typed text (after text_input_set on)
 	Resize,
 	Background, // the app goes to the background: save now
 }
@@ -35,6 +37,8 @@ Event :: struct {
 	wheel:   f32,
 	key:     Key,
 	shift:   bool,
+	ctrl:    bool,
+	text:    string, // Text: the characters (temp allocator)
 }
 
 events_poll :: proc(p: ^Platform, out: ^[dynamic]Event) {
@@ -63,7 +67,9 @@ event_from_sdl :: proc(p: ^Platform, e: sdl.Event) -> Event {
 		x, y := mouse_pixels_get(p, e.wheel.mouse_x, e.wheel.mouse_y)
 		return {kind = .Wheel, x = x, y = y, wheel = e.wheel.y}
 	case .KEY_DOWN:
-		return {kind = .Key, key = key_from_sdl(e.key.key), shift = .LSHIFT in e.key.mod}
+		return key_event_build(e.key)
+	case .TEXT_INPUT:
+		return {kind = .Text, text = strings.clone_from_cstring(e.text.text, context.temp_allocator)}
 	}
 	return {}
 }
@@ -100,6 +106,12 @@ mouse_pixels_get :: proc(p: ^Platform, x, y: f32) -> (f32, f32) {
 	return x * sdl.GetWindowPixelDensity(p.window), y * sdl.GetWindowPixelDensity(p.window)
 }
 
+key_event_build :: proc(k: sdl.KeyboardEvent) -> Event {
+	shift := .LSHIFT in k.mod || .RSHIFT in k.mod
+	ctrl := .LCTRL in k.mod || .RCTRL in k.mod
+	return {kind = .Key, key = key_from_sdl(k.key), shift = shift, ctrl = ctrl}
+}
+
 key_from_sdl :: proc(k: sdl.Keycode) -> Key {
 	switch k {
 	case sdl.K_SPACE:
@@ -120,4 +132,16 @@ key_from_sdl :: proc(k: sdl.Keycode) -> Key {
 		return .T
 	}
 	return .Other
+}
+
+// text_input_set turns typing on or off (on Android: the screen keyboard).
+text_input_set :: proc(p: ^Platform, on: bool) {
+	if on == sdl.TextInputActive(p.window) {
+		return
+	}
+	if on {
+		_ = sdl.StartTextInput(p.window)
+	} else {
+		_ = sdl.StopTextInput(p.window)
+	}
 }

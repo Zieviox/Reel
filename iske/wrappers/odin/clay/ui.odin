@@ -57,9 +57,10 @@ Pop_Kind :: enum u8 {
 
 // Hit: what a tappable element sends.
 Hit :: struct {
-	k:    string,
-	tap:  iske.Value,
-	hold: iske.Value,
+	k:      string,
+	tap:    iske.Value,
+	hold:   iske.Value,
+	custom: string, // a custom element's name: its presses are the host's
 }
 
 Ui :: struct {
@@ -137,7 +138,7 @@ frame_build :: proc(u: ^Ui, root: iske.Value, w, h: f32, dt: f32, scratch := con
 	u.clock += f64(dt)
 	clay.SetLayoutDimensions({w, h})
 	clay.SetPointerState(u.pointer.pos, u.pointer.down)
-	clay.UpdateScrollContainers(!u.pointer.capture, u.pointer.wheel, dt)
+	clay.UpdateScrollContainers(!u.pointer.capture && !u.pointer.host, u.pointer.wheel, dt)
 	u.pointer.wheel = {}
 	clear(&u.hits)
 	clear(&u.customs)

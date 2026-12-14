@@ -35,8 +35,12 @@ Ui :: struct {
 	icons:       map[string]string, // Material Symbol name: its character
 	arena:       virtual.Arena, // the app, its data and the icons
 	scratch:     virtual.Arena, // this frame's tree, draws and actions
+	datas:       [2]virtual.Arena, // the app's data (see data.odin)
+	data_at:     int,
 	dark:        bool,
 	commands:    [dynamic]Command, // since the last frame (scratch)
+	touches:     [dynamic]Touch, // input on custom elements since the last frame (scratch)
+	press:       Press,
 	custom_draw: proc(data: rawptr, c: Custom),
 	custom_data: rawptr,
 	seen:        ^[dynamic]Seen, // when set, each text drawn (checks and tools)
@@ -58,6 +62,8 @@ ui_open :: proc(u: ^Ui, plat: ^pf.Platform, text: ^tx.Text, layout, style, data:
 	u.plat, u.text = plat, text
 	_ = virtual.arena_init_growing(&u.arena)
 	_ = virtual.arena_init_growing(&u.scratch)
+	_ = virtual.arena_init_growing(&u.datas[0])
+	_ = virtual.arena_init_growing(&u.datas[1])
 	context.allocator = virtual.arena_allocator(&u.arena)
 	value, ok := iske.json_parse(data)
 	u.app = iske.app_create(layout, style)
@@ -67,12 +73,15 @@ ui_open :: proc(u: ^Ui, plat: ^pf.Platform, text: ^tx.Text, layout, style, data:
 	host := ic.Host{measure = text_measure_on, data = u, dp = 1, customs = customs}
 	u.clay = ic.ui_create(u.app, host)
 	u.commands = make([dynamic]Command, virtual.arena_allocator(&u.scratch))
+	u.touches = make([dynamic]Touch, virtual.arena_allocator(&u.scratch))
 	return ok && len(u.icons) > 0
 }
 
 ui_close :: proc(u: ^Ui) {
 	ic.ui_destroy(u.clay)
 	virtual.arena_destroy(&u.scratch)
+	virtual.arena_destroy(&u.datas[0])
+	virtual.arena_destroy(&u.datas[1])
 	virtual.arena_destroy(&u.arena)
 	u^ = {}
 }
@@ -83,12 +92,15 @@ ui_warnings_get :: proc(u: ^Ui) -> []string {
 }
 
 // ui_frame lays out and draws the UI at w x h px (dp px per dp). Custom
-// elements are drawn in their place through custom_draw. Commands from
-// the last frame's events are gone after this call.
+// elements are drawn in their place through custom_draw. Commands and
+// touches from the last frame's events are gone after this call.
 ui_frame :: proc(u: ^Ui, w, h, dp, dt: f32) {
 	virtual.arena_free_all(&u.scratch)
 	scratch := virtual.arena_allocator(&u.scratch)
 	u.commands = make([dynamic]Command, scratch)
+	u.touches = make([dynamic]Touch, scratch)
+	action_run(u, ic.pointer_tick(u.clay, ms_get())) // a press held long enough
+	pf.text_input_set(u.plat, ic.focus_get(u.clay) != "")
 	u.clay.host.dp, u.clay.host.dark = dp, u.dark
 	v := iske.view(u.app, &u.store, {dark = u.dark}, scratch)
 	draws := ic.frame_build(u.clay, v.root, w, h, dt, scratch)

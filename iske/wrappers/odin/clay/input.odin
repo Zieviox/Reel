@@ -20,6 +20,7 @@ Pointer :: struct {
 	moved:      bool, // went past the slop
 	held:       bool, // the hold action went
 	capture:    bool, // a slider has the pointer
+	host:       bool, // a custom element has the pointer (the host reads it)
 	target:     u32, // the element the press hit (0: none)
 	down_ms:    f64,
 }
@@ -28,11 +29,12 @@ pointer_press :: proc(u: ^Ui, x, y: f32, ms: f64) -> iske.Value {
 	context.allocator = u.scratch
 	p := &u.pointer
 	p.pos, p.start, p.down, p.down_ms = {x, y}, {x, y}, true, ms
-	p.moved, p.held, p.capture = false, false, false
+	p.moved, p.held, p.capture, p.host = false, false, false, false
 	clay.SetCurrentContext(u.ctx)
 	clay.SetPointerState(p.pos, true)
 	p.target = hit_find(u)
 	h := u.hits[p.target]
+	p.host = h.custom != ""
 	if iske.act_str(h.tap, "t") != "slide" {
 		return nil
 	}
@@ -56,10 +58,11 @@ pointer_move :: proc(u: ^Ui, x, y: f32) -> iske.Value {
 }
 
 // pointer_release: a press that did not move, hold or slide is a tap.
+// (Read pointer_custom_get first: the release ends the host's press.)
 pointer_release :: proc(u: ^Ui, x, y: f32) -> iske.Value {
 	context.allocator = u.scratch
 	p := &u.pointer
-	p.pos, p.down = {x, y}, false
+	p.pos, p.down, p.host = {x, y}, false, false
 	clay.SetCurrentContext(u.ctx)
 	clay.SetPointerState(p.pos, false)
 	if p.capture || p.moved || p.held {
@@ -88,6 +91,32 @@ pointer_tick :: proc(u: ^Ui, ms: f64) -> iske.Value {
 	}
 	p.held = true
 	return from_set(h.hold, h.k)
+}
+
+// pointer_custom_get: the custom element the press went to: its name, key
+// and box (px). ok is false when the press is not on one.
+pointer_custom_get :: proc(u: ^Ui) -> (name, key: string, box: [4]f32, ok: bool) {
+	if !u.pointer.host {
+		return
+	}
+	return custom_box_get(u, u.pointer.target)
+}
+
+// custom_under_get: the custom element under the pointer now (for the
+// wheel), if the top layer has one there.
+custom_under_get :: proc(u: ^Ui) -> (name, key: string, box: [4]f32, ok: bool) {
+	clay.SetCurrentContext(u.ctx)
+	return custom_box_get(u, hit_find(u))
+}
+
+custom_box_get :: proc(u: ^Ui, id: u32) -> (name, key: string, box: [4]f32, ok: bool) {
+	h := u.hits[id]
+	if h.custom == "" {
+		return
+	}
+	clay.SetCurrentContext(u.ctx)
+	b := clay.GetElementData({id = id}).boundingBox
+	return h.custom, h.k, {b.x, b.y, b.width, b.height}, true
 }
 
 // wheel_add: wheel or touchpad scroll in lines (Clay moves 10 px a line).
