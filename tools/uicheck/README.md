@@ -11,9 +11,11 @@ It also makes a side-by-side picture (DOM left, Clay right).
 
 ## Use (development machine only)
 
-Needs: an Iske checkout (with `impl/js`, `wrappers/js/dom`, `test/cases`), node with Playwright, python3 with PIL, SDL3 in `/opt/sdl3`.
+Needs: an Iske checkout (with `impl/js`, `wrappers/js/dom`, `test/cases`), node with Playwright, python3 with PIL, SDL3 in `/opt/sdl3`,
+and the full Material Symbols Outlined font (the file `tools/fonts_build.py` reads): the DOM wrapper writes icons as names, and only the full font has the ligatures for them.
 
 ```sh
+export ICONS_FONT=/path/to/MaterialSymbolsOutlined.ttf
 sh tools/uicheck/check.sh ../iske controls        # light
 sh tools/uicheck/check.sh ../iske controls dark   # dark
 ```
