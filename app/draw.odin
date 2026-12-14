@@ -48,27 +48,6 @@ stage_draw :: proc(a: ^App, stage: pf.Rect) {
 	pf.clip_set(&a.plat, {})
 }
 
-// subtitle_draw: box behind the text (contrast stays above 4.5:1 on any
-// picture), at the bottom of the frame, text 1/22 of the frame height.
-subtitle_draw :: proc(a: ^App, id: core.Id, area: pf.Rect) {
-	s, ok := subtitle_get(&a.project, id)
-	if !ok {
-		return
-	}
-	px := int(area.h / 22)
-	pad := f32(px) * 0.5
-	wrap := area.w * 0.86
-	tw, th := tx.text_size_wrapped(&a.text, .Body, px, s.text, wrap)
-	nh: f32 = s.speaker != "" ? f32(px) * 1.3 : 0
-	bw, bh := max(tw, wrap * 0.3) + 2 * pad, th + nh + 2 * pad
-	box := pf.Rect{area.x + (area.w - bw) / 2, area.y + area.h - bh - f32(px), bw, bh}
-	pf.rect_fill(&a.plat, box, {0, 0, 0, 0.75})
-	if nh > 0 {
-		tx.text_draw(&a.text, .Body, px, s.speaker, box.x + pad, box.y + pad, PRIMARY)
-	}
-	tx.text_draw(&a.text, .Body, px, s.text, box.x + pad, box.y + pad + nh, {1, 1, 1, 1}, wrap)
-}
-
 subtitle_get :: proc(p: ^core.Project, id: core.Id) -> (core.Subtitle, bool) {
 	if id == 0 {
 		return {}, false
@@ -79,6 +58,10 @@ subtitle_get :: proc(p: ^core.Project, id: core.Id) -> (core.Subtitle, bool) {
 		}
 	}
 	return {}, false
+}
+
+rgba_color :: proc(c: core.Rgba) -> pf.Color {
+	return {f32(c.r) / 255, f32(c.g) / 255, f32(c.b) / 255, f32(c.a) / 255}
 }
 
 // continue_mark_draw: the visual novel "click to continue" mark, pulsing.

@@ -126,7 +126,7 @@ cuts_add :: proc(p: ^core.Project, next: ^core.Id) {
 }
 
 subtitles_add :: proc(p: ^core.Project, next: ^core.Id) {
-	lines := [3]string{"The tide is coming in.", "Look. The lights are back.", "Then we go tonight."}
+	lines := [3]string{"The tide is coming in.", "Look. The lights are back. I told you they would come back tonight.", "Then we go tonight."}
 	cuts := [3]core.Id{20, 21, 22}
 	ends := [3]int{72, 48, 72}
 	for i in 0 ..< 3 {

@@ -70,7 +70,8 @@ project_load :: proc(dir: string, allocator := context.allocator) -> (core.Proje
 	if rerr != nil {
 		return {}, error_build(.Read_Failed)
 	}
-	p: core.Project
+	// A field the file does not have keeps its start value.
+	p := core.Project{subtitle_style = core.SUBTITLE_STYLES[.Box]}
 	if json.unmarshal(data, &p, allocator = allocator) != nil {
 		return {}, error_build(.Bad_File)
 	}

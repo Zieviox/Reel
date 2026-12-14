@@ -76,3 +76,15 @@ live_folder_test :: proc(t: ^testing.T) {
 	}
 	testing.expect_value(t, len(core.library_sync_build(&p, files, context.temp_allocator)), 1)
 }
+
+// A file from before subtitle themes loads with the Box theme.
+@(test)
+old_file_style_test :: proc(t: ^testing.T) {
+	dir := temp_dir_make(t)
+	defer os.remove_all(dir)
+	path, _ := filepath.join({dir, store.PROJECT_FILE}, context.temp_allocator)
+	_ = os.write_entire_file(path, `{"format": 1, "fps": 24, "width": 10, "height": 10}`)
+	p, err := store.project_load(dir, context.temp_allocator)
+	testing.expect_value(t, err.code, store.Error_Code.None)
+	testing.expect_value(t, p.subtitle_style, core.SUBTITLE_STYLES[.Box])
+}

@@ -23,19 +23,20 @@ Prop :: enum u8 {
 }
 
 Project :: struct {
-	format:    int,
-	fps:       int,
-	width:     int,
-	height:    int,
-	folder:    string, // the live folder: its images join the library at once
-	next_id:   Id,
-	images:    [dynamic]Image,
-	layers:    [dynamic]Layer, // draw order: first = back
-	cuts:      [dynamic]Cut, // play order
-	keys:      [dynamic]Key,
-	swaps:     [dynamic]Swap,
-	subtitles: [dynamic]Subtitle,
-	sounds:    [dynamic]Sound,
+	format:         int,
+	fps:            int,
+	width:          int,
+	height:         int,
+	folder:         string, // the live folder: its images join the library at once
+	next_id:        Id,
+	images:         [dynamic]Image,
+	layers:         [dynamic]Layer, // draw order: first = back
+	cuts:           [dynamic]Cut, // play order
+	keys:           [dynamic]Key,
+	swaps:          [dynamic]Swap,
+	subtitles:      [dynamic]Subtitle,
+	sounds:         [dynamic]Sound,
+	subtitle_style: Subtitle_Style,
 }
 
 // Image is a library item. path is relative to the live folder when it is
@@ -106,7 +107,9 @@ Sound :: struct {
 }
 
 project_create :: proc(fps, width, height: int) -> Project {
-	return Project{format = FORMAT, fps = fps, width = width, height = height, next_id = 1}
+	p := Project{format = FORMAT, fps = fps, width = width, height = height, next_id = 1}
+	p.subtitle_style = SUBTITLE_STYLES[.Box]
+	return p
 }
 
 project_delete :: proc(p: ^Project) {
