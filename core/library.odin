@@ -33,7 +33,8 @@ file_kind_get :: proc(path: string) -> File_Kind {
 // library_sync_build adds new images of the live folder and updates changed
 // ones. A file that went away keeps its record: the UI shows it as missing
 // with Find, Replace and Remove. Nothing is deleted without the user.
-library_sync_build :: proc(p: ^Project, files: []Folder_File, allocator := context.allocator) -> []Op {
+// New paths are copied with `strings_allocator` (the project's arena).
+library_sync_build :: proc(p: ^Project, files: []Folder_File, allocator := context.allocator, strings_allocator := context.allocator) -> []Op {
 	ops := make([dynamic]Op, 0, 8, allocator)
 	ids := p.next_id
 	known := image_paths_build(p, context.temp_allocator)
@@ -43,7 +44,8 @@ library_sync_build :: proc(p: ^Project, files: []Folder_File, allocator := conte
 		}
 		i, found := known[f.path]
 		if !found {
-			img := Image{id = id_create(&ids), path = f.path, w = f.w, h = f.h, stamp = f.stamp}
+			path := strings.clone(f.path, strings_allocator)
+			img := Image{id = id_create(&ids), path = path, w = f.w, h = f.h, stamp = f.stamp}
 			append(&ops, set_op_build(img))
 		} else if p.images[i].stamp != f.stamp {
 			img := p.images[i]

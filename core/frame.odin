@@ -43,6 +43,8 @@ Lookup :: struct {
 }
 
 // frame_build evaluates the project at time t (frames, may be fractional).
+// TODO(perf): it reads every key and swap once; an index of children by cut
+// would make it read only its own cut (design/0-proposal.md section 14).
 frame_build :: proc(p: ^Project, t: f64, allocator := context.allocator) -> Frame {
 	ci, start, ok := cut_find(p, int(math.floor(t)))
 	if !ok {
@@ -215,4 +217,16 @@ subtitle_find :: proc(p: ^Project, cut: Id, rel: int) -> Id {
 		}
 	}
 	return 0
+}
+
+image_index_find :: proc(p: ^Project, id: Id) -> int {
+	if id == EMPTY {
+		return -1
+	}
+	for img, i in p.images {
+		if img.id == id {
+			return i
+		}
+	}
+	return -1
 }

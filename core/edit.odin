@@ -64,3 +64,26 @@ slice_build :: proc(op: Op, allocator := context.allocator) -> []Op {
 	ops[0] = op
 	return ops
 }
+
+// cuts_from_images_create is "Add images, as cuts": one cut per image, all
+// on one layer in the middle of the frame. New projects take the size of
+// the first image (set by the shell before this call).
+cuts_from_images_create :: proc(p: ^Project, images: []Id, allocator := context.allocator) -> []Op {
+	ops := make([dynamic]Op, 0, 2 * len(images) + 1, allocator)
+	ids := p.next_id
+	layer := Id(0)
+	if len(p.layers) > 0 {
+		layer = p.layers[len(p.layers) - 1].id
+	} else {
+		layer = id_create(&ids)
+		l := layer_create(layer, f32(p.width) / 2, f32(p.height) / 2)
+		l.name = "Picture"
+		append(&ops, set_op_build(l))
+	}
+	for img in images {
+		cut := Cut{id = id_create(&ids), length = CUT_SECONDS_DEFAULT * p.fps, wait = true}
+		append(&ops, set_op_build(cut))
+		append(&ops, set_op_build(Swap{id = id_create(&ids), cut = cut.id, layer = layer, image = img}))
+	}
+	return ops[:]
+}

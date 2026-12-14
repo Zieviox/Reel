@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """List Odin procs longer than the limit (signature to closing brace).
 
-Usage: python3 tools/fnlen.py [limit] [dir ...]   (default 30, dirs core tests tools)
+Usage: python3 tools/fnlen.py [limit] [dir ...]   (default 30, every package dir)
 Exit code 1 when a proc is over the limit.
 """
 import pathlib
@@ -26,7 +26,7 @@ def procs(path):
 def main():
     args = sys.argv[1:]
     limit = int(args.pop(0)) if args and args[0].isdigit() else 30
-    dirs = args or ['core', 'store', 'tests', 'tools']
+    dirs = args or ['core', 'store', 'platform', 'text', 'img', 'app', 'tests', 'tools']
     over, count, longest = [], 0, 0
     for d in dirs:
         for f in sorted(pathlib.Path(d).rglob('*.odin')):

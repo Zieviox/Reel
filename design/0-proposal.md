@@ -158,3 +158,7 @@ Core stays the same: the import only creates `edit_apply` ops, so it is undoable
 - No limit on layer count, or on any other count.
 - Live folder with auto add. Music beds belong to the whole animatic.
 - Tuck the UI: Stage + thin play/seek bar with small key marks + Auto toggle (Auto = play through click points).
+
+## 14. Performance notes
+- 2026-12-14, measured on Gtex's phone (tools/bench, 1,000 layers, 300 cuts, 300,000 swaps): `frame_build` 3.7 ms per frame (cloud PC 0.9 ms). Fits 60 Hz (16.7 ms); tight at 120 Hz (8.3 ms) once drawing is added.
+- TODO (Gtex: "Add a note for it"): index children by cut (keys, swaps, subtitles, sounds), rebuilt after each edit, so a frame reads only its own cut instead of one pass over every swap. Do it when the full app measures over budget, or before 120 Hz.

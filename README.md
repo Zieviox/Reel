@@ -6,7 +6,8 @@ Export a video or a playable. Targets: Windows, Linux, Android (equal).
 
 Stack: Odin core, SDL3, Iske (UI description language), Clay. Every library sits behind one wrapper.
 
-Design: `design/` (proposal, UX plan). Status: **steps 1-2 of the build: core, save/load, live folder**. No window yet.
+Design: `design/` (proposal, UX plan). Status: **step 3 of the build: the playback window** (layers, subtitles, click mode, tucked bar).
+It has run headless only (SDL offscreen + software renderer), not yet on a real screen or on Android.
 
 ## Layout
 
@@ -14,7 +15,14 @@ Design: `design/` (proposal, UX plan). Status: **steps 1-2 of the build: core, s
 |---|---|
 | `core/` | Records and pure procs. No I/O, no libraries. |
 | `store/` | File edge: project save/load (JSON, safe rename), live folder scan. |
+| `platform/` | SDL3 wrapper: window, events, textures, 2D drawing. Only package that imports SDL3. |
+| `text/` | SDL3_ttf wrapper: fonts, measure, draw. |
+| `img/` | Picture decoder wrapper (`core:image`: PNG, JPEG, BMP, TGA, QOI). |
+| `app/` | The shell: owns state, runs the loop, draws the screen. `main.odin` = desktop entry. |
+| `assets/fonts/` | Noto Sans + a Material Symbols subset (licenses inside; `tools/fonts_build.py` makes them). |
 | `tests/` | Headless tests for `core/` and `store/`. |
+| `tools/demo/` | Writes a small demo project (3 layers, 3 cuts, swaps, subtitles). |
+| `tools/shot/` | Draws given frames headless and saves them as TGA (for checks without a screen). |
 | `tools/bench/` | Speed check of `frame_build` on a big project. |
 | `tools/fnlen.py` | Checks the 30-line limit per proc. |
 
@@ -38,6 +46,19 @@ odin run tools/bench -o:speed
 ```
 
 On the phone (proot Arch) binaries cannot run from /sdcard, so add `-out:/root/bin/reel-tests` (tests) or `-out:/root/bin/reel-bench` (bench).
+
+## Run (desktop)
+
+Needs SDL3 and SDL3_ttf (3.2 or newer) installed.
+
+```sh
+odin run tools/demo -- /tmp/reel-demo          # write the demo project
+odin run app -- /tmp/reel-demo                 # open it
+odin run tools/shot -- /tmp/reel-demo /tmp/shots 1280 800 20 100   # headless frames
+```
+
+Keys: Space play/pause, Right or Enter next clip, Left previous clip, A Auto, Esc quit.
+Tap or click the picture for the next clip; drag on the bar to seek.
 
 ## Project files
 
