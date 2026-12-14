@@ -44,14 +44,24 @@ error_build :: proc(code: Error_Code) -> Error {
 	return {}
 }
 
-// project_save writes to a temporary file, then renames it, so a crash
-// during the save never leaves a half-written project.
+// project_save writes the text file (design/4-text-format.md) to a
+// temporary file, then renames it, so a crash during the save never
+// leaves a half-written project.
 project_save :: proc(p: ^core.Project, dir: string) -> Error {
-	data, merr := json.marshal(p^, {pretty = true, use_enum_names = true}, context.temp_allocator)
-	if merr != nil {
+	path, _ := filepath.join({dir, PROJECT_FILE}, context.temp_allocator)
+	return file_replace(path, text_build(p))
+}
+
+// project_export_json writes the project as JSON (for other tools).
+project_export_json :: proc(p: ^core.Project, path: string) -> Error {
+	data, err := json.marshal(p^, {pretty = true, use_enum_names = true}, context.temp_allocator)
+	if err != nil {
 		return error_build(.Write_Failed)
 	}
-	path, _ := filepath.join({dir, PROJECT_FILE}, context.temp_allocator)
+	return file_replace(path, string(data))
+}
+
+file_replace :: proc(path, data: string) -> Error {
 	tmp := strings.concatenate({path, ".tmp"}, context.temp_allocator)
 	if os.write_entire_file(tmp, data) != nil || os.rename(tmp, path) != nil {
 		return error_build(.Write_Failed)
@@ -61,15 +71,26 @@ project_save :: proc(p: ^core.Project, dir: string) -> Error {
 
 // project_load reads a project. Every string and table uses `allocator`
 // (give it a project arena: free the arena when the project closes).
-project_load :: proc(dir: string, allocator := context.allocator) -> (core.Project, Error) {
+// A file from before the text format (JSON, starts with "{") still opens.
+project_load :: proc(dir: string, allocator := context.allocator) -> (core.Project, Error, []Warning) {
 	path, _ := filepath.join({dir, PROJECT_FILE}, context.temp_allocator)
 	if !os.exists(path) {
-		return {}, error_build(.Not_Found)
+		return {}, error_build(.Not_Found), nil
 	}
 	data, rerr := os.read_entire_file(path, context.temp_allocator)
 	if rerr != nil {
-		return {}, error_build(.Read_Failed)
+		return {}, error_build(.Read_Failed), nil
 	}
+	text := strings.trim_left_space(string(data))
+	if !strings.has_prefix(text, "{") {
+		p, warnings, code := text_parse(text, allocator)
+		return p, error_build(code), warnings
+	}
+	p, err := json_load(data, allocator)
+	return p, err, nil
+}
+
+json_load :: proc(data: []byte, allocator := context.allocator) -> (core.Project, Error) {
 	// A field the file does not have keeps its start value.
 	p := core.Project{subtitle_style = core.SUBTITLE_STYLES[.Box]}
 	if json.unmarshal(data, &p, allocator = allocator) != nil {

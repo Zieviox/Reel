@@ -27,9 +27,9 @@ Project :: struct {
 	fps:            int,
 	width:          int,
 	height:         int,
-	folder:         string, // the live folder: its images join the library at once
+	folder:         string, // the live folder: its files join the library at once
 	next_id:        Id,
-	images:         [dynamic]Image,
+	media:          [dynamic]Media,
 	layers:         [dynamic]Layer, // draw order: first = back
 	cuts:           [dynamic]Cut, // play order
 	keys:           [dynamic]Key,
@@ -37,14 +37,39 @@ Project :: struct {
 	subtitles:      [dynamic]Subtitle,
 	sounds:         [dynamic]Sound,
 	subtitle_style: Subtitle_Style,
+	kept:           [dynamic]Kept_Line, // text lines Reel does not know
 }
 
-// Image is a library item. path is relative to the live folder when it is
-// inside it. stamp changes when the file changes (a texture must reload).
-Image :: struct {
+// Group is a part of the text file (design/4-text-format.md).
+Group :: enum u8 {
+	Top,
+	Subtitles,
+	Media,
+	Layers,
+	Music,
+	Cut,
+	Other, // a group Reel does not know: kept whole, written last
+}
+
+// Kept_Line is a line of the text file that Reel does not understand (or a
+// comment). It goes back at the end of its group when the file is saved.
+Kept_Line :: struct {
+	group: Group,
+	cut:   Id, // group Cut only
+	text:  string,
+}
+
+// Media is a library item: the middleman between the project and a file.
+// Swaps and sounds name a Media, never a file, so one change of path
+// replaces the file everywhere. path is relative to the project folder
+// when it is inside it. stamp changes when the file changes (reload).
+// stamp 0: the file is missing.
+Media :: struct {
 	id:    Id,
+	kind:  File_Kind,
+	name:  string, // unique; the text file refers to it as @name
 	path:  string,
-	w:     int,
+	w:     int, // images only
 	h:     int,
 	stamp: i64,
 }
@@ -100,7 +125,7 @@ Subtitle :: struct {
 Sound :: struct {
 	id:     Id,
 	cut:    Id,
-	file:   string,
+	media:  Id,
 	rel:    int,
 	length: int,
 	gain:   f32,
@@ -113,13 +138,14 @@ project_create :: proc(fps, width, height: int) -> Project {
 }
 
 project_delete :: proc(p: ^Project) {
-	delete(p.images)
+	delete(p.media)
 	delete(p.layers)
 	delete(p.cuts)
 	delete(p.keys)
 	delete(p.swaps)
 	delete(p.subtitles)
 	delete(p.sounds)
+	delete(p.kept)
 	p^ = {}
 }
 

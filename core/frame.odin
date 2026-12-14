@@ -39,7 +39,7 @@ Lookup :: struct {
 	cut:    Id,
 	keys:   map[Key_Query][dynamic]Key,
 	swaps:  map[Id][dynamic]Swap,
-	images: map[Id]int,
+	media:  map[Id]int,
 }
 
 // frame_build evaluates the project at time t (frames, may be fractional).
@@ -70,7 +70,7 @@ lookup_build :: proc(p: ^Project, cut: Id, allocator := context.allocator) -> Lo
 		cut    = cut,
 		keys   = make(map[Key_Query][dynamic]Key, 16, allocator),
 		swaps  = make(map[Id][dynamic]Swap, 16, allocator),
-		images = make(map[Id]int, len(p.images), allocator),
+		media = make(map[Id]int, len(p.media), allocator),
 	}
 	for k in p.keys {
 		if k.cut == cut {
@@ -87,8 +87,8 @@ lookup_build :: proc(p: ^Project, cut: Id, allocator := context.allocator) -> Lo
 			look.swaps[s.layer] = list
 		}
 	}
-	for img, i in p.images {
-		look.images[img.id] = i
+	for m, i in p.media {
+		look.media[m.id] = i
 	}
 	return look
 }
@@ -105,12 +105,12 @@ camera_get :: proc(p: ^Project, look: Lookup, rel: f32) -> Camera {
 
 layer_draw_build :: proc(p: ^Project, look: Lookup, l: Layer, rel: f32, cam: Camera) -> (Layer_Draw, bool) {
 	img := swaps_image_get(look.swaps[l.id][:], int(rel))
-	idx, found := look.images[img]
+	idx, found := look.media[img]
 	if l.hidden || img == EMPTY || !found {
 		return {}, false
 	}
 	op := keys_value_get(look.keys[{look.cut, l.id, .Opacity}][:], rel, l.opacity)
-	place := affine_apply(view_build(p, cam, l.depth), local_build(l, p.images[idx]))
+	place := affine_apply(view_build(p, cam, l.depth), local_build(l, p.media[idx]))
 	return Layer_Draw{layer = l.id, image = img, place = place, opacity = op}, op > 0
 }
 
@@ -127,7 +127,7 @@ view_build :: proc(p: ^Project, cam: Camera, depth: f32) -> Affine {
 }
 
 // local_build places the image centre at the layer position.
-local_build :: proc(l: Layer, img: Image) -> Affine {
+local_build :: proc(l: Layer, img: Media) -> Affine {
 	m := affine_apply(translation_build(l.x, l.y), rotation_build(l.rot))
 	m = affine_apply(m, scaling_build(l.scale))
 	return affine_apply(m, translation_build(-f32(img.w) / 2, -f32(img.h) / 2))
@@ -219,12 +219,12 @@ subtitle_find :: proc(p: ^Project, cut: Id, rel: int) -> Id {
 	return 0
 }
 
-image_index_find :: proc(p: ^Project, id: Id) -> int {
+media_index_find :: proc(p: ^Project, id: Id) -> int {
 	if id == EMPTY {
 		return -1
 	}
-	for img, i in p.images {
-		if img.id == id {
+	for m, i in p.media {
+		if m.id == id {
 			return i
 		}
 	}

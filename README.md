@@ -14,13 +14,14 @@ It has run headless only (SDL offscreen + software renderer), not yet on a real 
 | Folder | What |
 |---|---|
 | `core/` | Records and pure procs. No I/O, no libraries. |
-| `store/` | File edge: project save/load (JSON, safe rename), live folder scan. |
+| `store/` | File edge: project text file (write, read), safe rename, live folder scan. |
 | `platform/` | SDL3 wrapper: window, events, textures, 2D drawing. Only package that imports SDL3. |
 | `text/` | SDL3_ttf wrapper: fonts, measure, draw. |
 | `img/` | Picture decoder wrapper (`core:image`: PNG, JPEG, BMP, TGA, QOI). |
 | `app/` | The shell: owns state, runs the loop, draws the screen. `main.odin` = desktop entry. |
 | `assets/fonts/` | Noto Sans + a Material Symbols subset (licenses inside; `tools/fonts_build.py` makes them). |
 | `tests/` | Headless tests for `core/` and `store/`. |
+| `docs/` | Guides for people: the text file. |
 | `tools/demo/` | Writes a small demo project (3 layers, 3 cuts, swaps, subtitles). |
 | `tools/shot/` | Draws given frames headless and saves them as TGA (for checks without a screen). |
 | `tools/bench/` | Speed check of `frame_build` on a big project. |
@@ -62,6 +63,12 @@ Tap or click the picture for the next clip; drag on the bar to seek.
 
 ## Project files
 
-A project is a folder with `project.reel` (JSON, readable, git-friendly). `Project.folder` is the live folder:
-`store.folder_scan` lists its images and sounds; `core.library_sync_build` adds new images and updates changed ones.
-A file that went away keeps its record (the UI shows it as missing). A file from a newer Reel is refused, not damaged.
+A project is a folder with `project.reel`: a text file in the style of Iske, easy to read, write by hand, script and diff.
+Guide: [`docs/text-format.md`](docs/text-format.md). Rules: `design/4-text-format.md`.
+`store.text_build` writes it, `store.text_parse` reads it (two passes; lines it does not know are kept and listed).
+Old JSON project files still open. `store.project_export_json` writes JSON (no button yet; parked).
+
+The library (`# Media`) is the middleman: swaps and sounds name a media item, never a file, so one path change replaces a file everywhere.
+`Project.folder` is the live folder: `store.folder_scan` lists its pictures and sounds and `core.library_sync_build` adds new ones.
+Every library file is checked on each scan; a file that went away keeps its record with stamp 0 (`core.media_missing_list`).
+A file from a newer Reel is refused, not damaged.

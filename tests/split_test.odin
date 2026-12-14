@@ -12,7 +12,7 @@ split_project_build :: proc() -> core.Project {
 	append(&p.keys, core.Key{id = 51, cut = 3, prop = .Cam_X, rel = 8, value = 58, ease = .Linear})
 	append(&p.swaps, core.Swap{id = 52, cut = 3, layer = 2, rel = 6, image = 9})
 	append(&p.subtitles, core.Subtitle{id = 53, cut = 3, rel_in = 2, rel_out = 8, text = "Hi"})
-	append(&p.sounds, core.Sound{id = 54, cut = 3, rel = 5, length = 3, gain = 1})
+	append(&p.sounds, core.Sound{id = 54, cut = 3, media = 20, rel = 5, length = 3, gain = 1})
 	return p
 }
 

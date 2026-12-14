@@ -5,7 +5,7 @@ package core
 // Ops change only the project they get: no I/O.
 
 Record :: union {
-	Image,
+	Media,
 	Layer,
 	Cut,
 	Key,
@@ -31,8 +31,8 @@ set_op_build :: proc(rec: Record, index := -1) -> Op {
 
 op_apply :: proc(p: ^Project, op: Op) -> Op {
 	switch r in op.rec {
-	case Image:
-		return table_apply(p, &p.images, r, op)
+	case Media:
+		return table_apply(p, &p.media, r, op)
 	case Layer:
 		return table_apply(p, &p.layers, r, op)
 	case Cut:

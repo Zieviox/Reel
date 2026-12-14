@@ -4,12 +4,15 @@ import "core:testing"
 import core "../core"
 
 // project_build: 3 cuts of 10 frames at 10 fps, a 100x50 frame,
-// one 20x10 image (id 1), one layer (id 2) in the middle.
+// two 20x10 images (ids 1, 9), a sound (id 20), one layer (id 2) in the middle.
 project_build :: proc() -> core.Project {
 	p := core.project_create(10, 100, 50)
-	append(&p.images, core.Image{id = 1, path = "a.png", w = 20, h = 10})
-	append(&p.images, core.Image{id = 9, path = "b.png", w = 20, h = 10})
-	append(&p.layers, core.layer_create(2, 50, 25))
+	append(&p.media, core.Media{id = 1, kind = .Image, name = "a", path = "a.png", w = 20, h = 10})
+	append(&p.media, core.Media{id = 9, kind = .Image, name = "b", path = "b.png", w = 20, h = 10})
+	append(&p.media, core.Media{id = 20, kind = .Sound, name = "rain", path = "rain.ogg"})
+	hero := core.layer_create(2, 50, 25)
+	hero.name = "Hero"
+	append(&p.layers, hero)
 	for id in 3 ..= 5 {
 		append(&p.cuts, core.Cut{id = core.Id(id), length = 10, wait = true})
 	}

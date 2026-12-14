@@ -36,6 +36,7 @@ App :: struct {
 	last:     f64,
 	scanned:  f64,
 	error:    store.Error,
+	warnings: []store.Warning, // text file lines Reel kept without understanding
 	running:  bool,
 }
 
@@ -79,9 +80,10 @@ app_close :: proc(a: ^App) {
 
 // project_open loads the project, or makes one from the folder's images.
 project_open :: proc(a: ^App) {
-	p, err := store.project_load(a.dir, virtual.arena_allocator(&a.arena))
+	p, err, warnings := store.project_load(a.dir, virtual.arena_allocator(&a.arena))
 	if err.code == .None {
-		a.project = p
+		a.project, a.warnings = p, warnings
+		folder_sync(a)
 		return
 	}
 	if err.code != .Not_Found {
@@ -89,40 +91,50 @@ project_open :: proc(a: ^App) {
 		return
 	}
 	a.project = core.project_create(24, 1920, 1080)
-	a.project.folder = a.dir
+	a.project.folder = "."
 	folder_sync(a)
-	ids := make([]core.Id, len(a.project.images), context.temp_allocator)
-	for im, i in a.project.images {
-		ids[i] = im.id
+	ids := make([dynamic]core.Id, 0, len(a.project.media), context.temp_allocator)
+	for m in a.project.media {
+		if m.kind == .Image {
+			append(&ids, m.id)
+		}
 	}
-	if len(a.project.images) > 0 {
-		a.project.width, a.project.height = a.project.images[0].w, a.project.images[0].h
+	if len(ids) > 0 {
+		first := a.project.media[core.media_index_find(&a.project, ids[0])]
+		a.project.width, a.project.height = first.w, first.h
 	}
-	core.ops_apply(&a.project, core.cuts_from_images_create(&a.project, ids, context.temp_allocator), context.temp_allocator)
+	core.ops_apply(&a.project, core.cuts_from_images_create(&a.project, ids[:], context.temp_allocator), context.temp_allocator)
 	_ = store.project_save(&a.project, a.dir)
 }
 
-// folder_sync adds new images of the live folder and updates changed ones.
+// folder_sync adds new files of the live folder, and checks every library
+// file for a change or a loss (stamp 0 = missing).
 folder_sync :: proc(a: ^App) -> bool {
-	if a.project.folder == "" {
-		return false
+	files: [dynamic]core.Folder_File
+	files.allocator = context.temp_allocator
+	if a.project.folder != "" {
+		found := store.folder_scan(media_path_get(a, a.project.folder), a.project.folder, context.temp_allocator)
+		append(&files, ..found)
 	}
-	files := store.folder_scan(a.project.folder, context.temp_allocator)
-	for i in core.library_stale_list(&a.project, files, context.temp_allocator) {
-		path := image_path_get(a, files[i].path)
-		files[i].w, files[i].h, _ = img.size_read(path)
+	unseen := core.library_unseen_list(&a.project, files[:], context.temp_allocator)
+	for path in unseen {
+		append(&files, store.file_stat(media_path_get(a, path), path))
 	}
-	ops := core.library_sync_build(&a.project, files, context.temp_allocator, virtual.arena_allocator(&a.arena))
+	for i in core.library_stale_list(&a.project, files[:], context.temp_allocator) {
+		files[i].w, files[i].h, _ = img.size_read(media_path_get(a, files[i].path))
+	}
+	ops := core.library_sync_build(&a.project, files[:], context.temp_allocator, virtual.arena_allocator(&a.arena))
 	core.ops_apply(&a.project, ops, context.temp_allocator)
 	return len(ops) > 0
 }
 
-image_path_get :: proc(a: ^App, path: string) -> string {
+// media_path_get turns a library path (relative to the project folder,
+// or absolute) into a path to open.
+media_path_get :: proc(a: ^App, path: string) -> string {
 	if filepath.is_abs(path) {
 		return path
 	}
-	base := a.project.folder != "" ? a.project.folder : a.dir
-	full, _ := filepath.join({base, path}, context.temp_allocator)
+	full, _ := filepath.join({a.dir, path}, context.temp_allocator)
 	return full
 }
 

@@ -11,7 +11,7 @@ CUTS :: 300
 
 big_project_build :: proc() -> core.Project {
 	p := core.project_create(24, 1920, 1080)
-	append(&p.images, core.Image{id = 1, w = 512, h = 512})
+	append(&p.media, core.Media{id = 1, kind = .Image, w = 512, h = 512})
 	for l in 0 ..< LAYERS {
 		append(&p.layers, core.layer_create(core.Id(10 + l), 960, 540))
 	}

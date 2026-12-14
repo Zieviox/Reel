@@ -87,11 +87,11 @@ layers_add :: proc(p: ^core.Project) {
 	append(&p.layers, sky, hills, face)
 }
 
-images_add :: proc(p: ^core.Project) {
-	append(&p.images, core.Image{id = 1, path = "1-sky.tga", w = 1600, h = 900})
-	append(&p.images, core.Image{id = 2, path = "2-hills.tga", w = 1800, h = 500})
-	append(&p.images, core.Image{id = 3, path = "3-face-open.tga", w = 320, h = 320})
-	append(&p.images, core.Image{id = 4, path = "4-face-closed.tga", w = 320, h = 320})
+media_add :: proc(p: ^core.Project) {
+	append(&p.media, core.Media{id = 1, kind = .Image, name = "sky", path = "1-sky.tga", w = 1600, h = 900})
+	append(&p.media, core.Media{id = 2, kind = .Image, name = "hills", path = "2-hills.tga", w = 1800, h = 500})
+	append(&p.media, core.Media{id = 3, kind = .Image, name = "mira-open", path = "3-face-open.tga", w = 320, h = 320})
+	append(&p.media, core.Media{id = 4, kind = .Image, name = "mira-shut", path = "4-face-closed.tga", w = 320, h = 320})
 }
 
 // cut_fill gives a cut its three pictures at rel 0.
@@ -146,7 +146,7 @@ main :: proc() {
 	pictures_write(dir)
 	p := core.project_create(24, W, H)
 	next := core.Id(100)
-	images_add(&p)
+	media_add(&p)
 	layers_add(&p)
 	cuts_add(&p, &next)
 	subtitles_add(&p, &next)
