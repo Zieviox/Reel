@@ -54,3 +54,11 @@ cut_delete_test :: proc(t: ^testing.T) {
 	testing.expect(t, len(p.cuts) == 3 && len(p.subtitles) == 1 && len(p.swaps) == 3, "undo brings all back")
 	testing.expect_value(t, p.cuts[1].id, core.Id(4))
 }
+
+@(test)
+affine_invert_test :: proc(t: ^testing.T) {
+	m := core.affine_apply(core.translation_build(5, -3), core.affine_apply(core.rotation_build(30), core.scaling_build(2)))
+	q := core.affine_point_apply(m, 7, 11)
+	back := core.affine_point_apply(core.affine_invert(m), q.x, q.y)
+	testing.expect(t, near(back.x, 7) && near(back.y, 11), "invert undoes the transform")
+}

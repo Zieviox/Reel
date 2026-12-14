@@ -1,7 +1,9 @@
 package ui
 
 import "core:mem/virtual"
+import ic "../iske/wrappers/odin/clay"
 import iske "../iske/impl/odin"
+import pf "../platform"
 
 // The app's data for the layout lives in one of two arenas: each
 // ui_data_set builds the new data in the free one and frees the old one,
@@ -37,4 +39,12 @@ ui_text_get :: proc(u: ^Ui, key: string) -> string {
 ui_bool_get :: proc(u: ^Ui, key: string) -> bool {
 	v, _ := iske.obj_get(u.store.data.(iske.Obj) or_else {}, key)
 	return iske.truthy(v)
+}
+
+// ui_colour_get: a colour role of the style (M3 names: "surface",
+// "primary", "outline-variant" ...) in the current light or dark scheme,
+// so custom elements match the rest of the UI.
+ui_colour_get :: proc(u: ^Ui, role: string, alpha: f32 = 1) -> pf.Color {
+	c := ic.colour_get(u.clay, role, alpha)
+	return {c[0] / 255, c[1] / 255, c[2] / 255, c[3] / 255}
 }

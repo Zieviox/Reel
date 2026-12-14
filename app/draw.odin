@@ -28,24 +28,34 @@ screen_draw :: proc(a: ^App) {
 }
 
 stage_draw :: proc(a: ^App, stage: pf.Rect) {
-	p := &a.project
-	if p.width <= 0 || p.height <= 0 {
+	f, area, ok := frame_draw(a, stage, a.play.t)
+	if !ok {
 		return
-	}
-	scale, area := frame_fit_get(stage, p.width, p.height)
-	fit := core.affine_apply(core.translation_build(area.x, area.y), core.scaling_build(scale))
-	f := core.frame_build(p, a.play.t, context.temp_allocator)
-	pf.clip_set(&a.plat, area)
-	for d in f.layers {
-		if t, ok := texture_get(a, d.image); ok {
-			pf.quad_draw(&a.plat, t, core.affine_apply(fit, d.place), d.opacity)
-		}
 	}
 	subtitle_draw(a, f.subtitle, area)
 	if a.play.waiting {
 		continue_mark_draw(a, area)
 	}
 	pf.clip_set(&a.plat, {})
+}
+
+// frame_draw: the picture at frame t, fitted whole in box (clipped to it).
+frame_draw :: proc(a: ^App, box: pf.Rect, t: f64) -> (f: core.Frame, area: pf.Rect, ok: bool) {
+	p := &a.project
+	if p.width <= 0 || p.height <= 0 {
+		return
+	}
+	scale: f32
+	scale, area = frame_fit_get(box, p.width, p.height)
+	fit := core.affine_apply(core.translation_build(area.x, area.y), core.scaling_build(scale))
+	f = core.frame_build(p, t, context.temp_allocator)
+	pf.clip_set(&a.plat, area)
+	for d in f.layers {
+		if tex, has := texture_get(a, d.image); has {
+			pf.quad_draw(&a.plat, tex, core.affine_apply(fit, d.place), d.opacity)
+		}
+	}
+	return f, area, true
 }
 
 subtitle_get :: proc(p: ^core.Project, id: core.Id) -> (core.Subtitle, bool) {

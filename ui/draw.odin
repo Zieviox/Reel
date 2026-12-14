@@ -24,7 +24,9 @@ draws_draw :: proc(u: ^Ui, draws: []ic.Draw) {
 		case .Text:
 			text_draw(u, d)
 		case .Custom, .Picture:
-			custom_draw(u, d)
+			clip := clips[len(clips) - 1] if len(clips) > 0 else pf.Rect{}
+			custom_draw(u, d, clip)
+			pf.clip_set(u.plat, clip) // the app may have cut it
 		case .Clip_Start:
 			r := rect_of(d.box)
 			append(&clips, rect_cut(clips[len(clips) - 1], r) if len(clips) > 0 else r)
@@ -44,14 +46,14 @@ scrim_mark :: proc(u: ^Ui, d: ic.Draw) {
 	}
 }
 
-custom_draw :: proc(u: ^Ui, d: ic.Draw) {
+custom_draw :: proc(u: ^Ui, d: ic.Draw, clip: pf.Rect) {
 	if u.custom_draw == nil {
 		return
 	}
 	if d.kind == .Picture {
-		u.custom_draw(u.custom_data, {picture = d.text, box = rect_of(d.box)})
+		u.custom_draw(u.custom_data, {picture = d.text, box = rect_of(d.box), clip = clip})
 	} else {
-		u.custom_draw(u.custom_data, {d.text, d.key, "", rect_of(d.box)})
+		u.custom_draw(u.custom_data, {d.text, d.key, "", rect_of(d.box), clip})
 	}
 }
 

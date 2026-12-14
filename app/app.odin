@@ -4,11 +4,13 @@ package app
 
 import "core:mem/virtual"
 import "core:path/filepath"
+import "core:strings"
 import core "../core"
 import img "../img"
 import pf "../platform"
 import store "../store"
 import tx "../text"
+import ui "../ui"
 
 Slot :: struct {
 	tex:   pf.Texture,
@@ -38,6 +40,7 @@ App :: struct {
 	error:    store.Error,
 	warnings: []store.Warning, // text file lines Reel kept without understanding
 	running:  bool,
+	ed:       Editor,
 }
 
 SCAN_SECONDS :: 2
@@ -57,7 +60,7 @@ app_open :: proc(a: ^App, dir, fonts: string, headless := false) -> bool {
 	project_open(a)
 	a.last = pf.time_get()
 	a.running = true
-	return true
+	return editor_open(a, fonts)
 }
 
 font_paths_get :: proc(fonts: string) -> [tx.Face]string {
@@ -83,6 +86,7 @@ app_close :: proc(a: ^App) {
 	}
 	delete(a.textures)
 	delete(a.events)
+	ui.ui_close(&a.ed.ui)
 	core.history_delete(&a.history)
 	core.project_delete(&a.project)
 	virtual.arena_destroy(&a.arena)
@@ -150,23 +154,49 @@ media_path_get :: proc(a: ^App, path: string) -> string {
 	return full
 }
 
-// app_step runs one frame: input, time, live folder, draw.
+// app_step runs one frame: input, time, live folder, draw. The editor
+// shows, or the player (Preview).
 app_step :: proc(a: ^App) -> bool {
 	clear(&a.events)
 	pf.events_poll(&a.plat, &a.events)
+	editor_on := a.ed.on
 	for e in a.events {
-		input_apply(a, e)
+		if editor_on {
+			editor_input_apply(a, e)
+		} else {
+			input_apply(a, e)
+		}
 	}
 	now := pf.time_get()
+	was := a.play.t
 	a.play = core.play_apply(&a.project, a.play, {dt = now - a.last})
+	a.ed.dirty ||= a.play.t != was && a.ed.on
+	if a.ed.on {
+		editor_frame(a, f32(now - a.last))
+	} else {
+		screen_draw(a)
+	}
 	a.last = now
+	library_watch(a, now)
+	free_all(context.temp_allocator)
+	return a.running
+}
+
+library_watch :: proc(a: ^App, now: f64) {
 	if now - a.scanned > SCAN_SECONDS {
 		a.scanned = now
 		if folder_sync(a) {
-			_ = store.project_save(&a.project, a.dir)
+			project_save(a)
+			a.ed.dirty = true
 		}
 	}
-	screen_draw(a)
-	free_all(context.temp_allocator)
-	return a.running
+}
+
+project_save :: proc(a: ^App) {
+	_ = store.project_save(&a.project, a.dir)
+}
+
+// project_string: a copy of s that lives as long as the project.
+project_string :: proc(a: ^App, s: string) -> string {
+	return strings.clone(s, virtual.arena_allocator(&a.arena))
 }

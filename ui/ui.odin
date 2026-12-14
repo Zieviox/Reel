@@ -18,6 +18,7 @@ Custom :: struct {
 	name, key: string,
 	picture:   string,
 	box:       pf.Rect,
+	clip:      pf.Rect, // the UI's clip here ({} = none): draw inside it
 }
 
 // Command: a function of the app that a tap runs (Iske "run" effect).

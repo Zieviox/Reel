@@ -1,6 +1,8 @@
 // Shot: draws Reel headless (no screen) at given frames and saves TGA files.
 // Run: odin run tools/shot -- <project folder> <out folder> <w> <h> <frame>...
-// A frame can name a subtitle look first: box:100, movie:100, bar:100.
+// A frame can name a subtitle look first: box:100, movie:100, bar:100;
+// or edit:100 (the editor with the Timeline) or board:100 (with the Board).
+// SHOT_DP=2 draws at 2 px per dp (a phone).
 // Used to check the look without a device; measures draw time too.
 package shot
 
@@ -35,13 +37,28 @@ shot_draw :: proc(a: ^app.App, arg: string, i: int, dir: string) {
 	}
 	f, _ := strconv.parse_f64(frame)
 	a.play.t = f
-	a.play.waiting = i % 2 == 1
+	a.play.waiting = i % 2 == 1 && !strings.contains(arg, "edit") && !strings.contains(arg, "board")
 	start := time.tick_now()
-	app.screen_draw(a)
+	editor_draw(a, arg)
 	ms := time.duration_milliseconds(time.tick_since(start))
 	out, _ := filepath.join({dir, fmt.tprintf("shot-%d.tga", i)}, context.temp_allocator)
 	shot_save(a, out)
 	fmt.printfln("%s: drawn in %.2f ms (software renderer) -> %s", arg, ms, out)
+}
+
+// editor_draw: "edit:" and "board:" draw the editor (twice: the second
+// frame has the layout's scroll sizes); else the player.
+editor_draw :: proc(a: ^app.App, arg: string) {
+	a.ed.on = strings.has_prefix(arg, "edit:") || strings.has_prefix(arg, "board:")
+	a.ed.board = strings.has_prefix(arg, "board:")
+	if !a.ed.on {
+		app.screen_draw(a)
+		return
+	}
+	for _ in 0 ..< 2 {
+		a.ed.dirty = true
+		app.editor_frame(a, 0.016)
+	}
 }
 
 main :: proc() {
@@ -57,6 +74,7 @@ main :: proc() {
 	w, _ := strconv.parse_int(os.args[3])
 	h, _ := strconv.parse_int(os.args[4])
 	pf.window_size_set(&a.plat, w, h)
+	a.plat.dp, _ = strconv.parse_f32(os.get_env("SHOT_DP", context.temp_allocator))
 	for arg, i in os.args[5:] {
 		shot_draw(&a, arg, i, os.args[2])
 	}

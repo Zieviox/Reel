@@ -31,7 +31,7 @@ key_apply :: proc(a: ^App, k: pf.Key) {
 	case .A:
 		a.play.auto = !a.play.auto
 	case .Escape:
-		a.running = false
+		editor_return(a)
 	}
 }
 

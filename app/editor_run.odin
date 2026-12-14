@@ -1,0 +1,147 @@
+package app
+
+import "core:strings"
+import core "../core"
+import ui "../ui"
+
+// Commands: the layout's @functions (design/0-ux-plan.md sections 8-10).
+
+// Cursor: the cut under the playhead and the frame in it.
+Cursor :: struct {
+	index: int, // the cut's place
+	cut:   core.Id,
+	rel:   int,
+	ok:    bool,
+}
+
+cursor_get :: proc(a: ^App) -> Cursor {
+	i, start, ok := core.cut_find(&a.project, int(a.play.t))
+	if !ok {
+		return {}
+	}
+	return {i, a.project.cuts[i].id, int(a.play.t) - start, true}
+}
+
+// edit_run applies one user action (with undo) and saves.
+edit_run :: proc(a: ^App, ops: []core.Op) {
+	if len(ops) == 0 {
+		return
+	}
+	core.edit_apply(&a.project, &a.history, ops)
+	a.ed.dirty = true
+	project_save(a)
+}
+
+
+commands_run :: proc(a: ^App) {
+	for c in a.ed.ui.commands {
+		command_run(a, c)
+		a.ed.dirty = true
+	}
+}
+
+command_run :: proc(a: ^App, c: ui.Command) {
+	switch c.fn {
+	case "undo":
+		_ = core.undo_apply(&a.project, &a.history)
+	case "redo":
+		_ = core.redo_apply(&a.project, &a.history)
+	case "preview":
+		preview_start(a)
+	case "play", "pause":
+		a.play.playing, a.play.auto = c.fn == "play", true
+	case "clip_prev", "clip_next":
+		a.play = core.play_apply(&a.project, a.play, {click = c.fn == "clip_next", back = c.fn == "clip_prev"})
+	case "frame_prev", "frame_next":
+		frame_step(a, -1 if c.fn == "frame_prev" else 1)
+	case "board_show", "timeline_show":
+		a.ed.board = c.fn == "board_show"
+	case:
+		tool_run(a, c)
+	}
+}
+
+tool_run :: proc(a: ^App, c: ui.Command) {
+	cur := cursor_get(a)
+	switch c.fn {
+	case "cut_add":
+		edit_run(a, core.cut_add(&a.project, int(a.play.t)))
+	case "subtitle_add":
+		subtitle_run(a, cur)
+	case "key_toggle":
+		key_toggle_run(a, cur)
+	case "delete":
+		delete_run(a)
+	case "select_clear":
+		a.ed.sel = {}
+	case "swap":
+		swap_run(a, cur, c.at)
+	case "layer_select":
+		layer_select_run(a, c.at)
+	}
+}
+
+frame_step :: proc(a: ^App, by: int) {
+	a.play.playing, a.play.waiting = false, false
+	length := core.project_length_get(&a.project)
+	a.play.t = f64(clamp(int(a.play.t) + by, 0, max(length - 1, 0)))
+}
+
+preview_start :: proc(a: ^App) {
+	a.ed.on = false
+	a.play.auto, a.play.playing, a.play.waiting = false, true, false
+}
+
+subtitle_run :: proc(a: ^App, cur: Cursor) {
+	text := ui.ui_text_get(&a.ed.ui, "SUB_TEXT")
+	if !cur.ok || strings.trim_space(text) == "" {
+		return
+	}
+	who := ui.ui_text_get(&a.ed.ui, "SUB_WHO")
+	text, who = project_string(a, text), project_string(a, who)
+	edit_run(a, core.subtitle_add(&a.project, cur.cut, cur.rel, text, who))
+	ui.ui_data_set(&a.ed.ui, `{"SUB_TEXT": "", "SUB_WHO": ""}`, nil)
+	a.ed.dirty = true
+}
+
+// key_target_get: the selection's key target (camera or a layer).
+key_target_get :: proc(a: ^App) -> (core.Id, bool) {
+	#partial switch a.ed.sel.kind {
+	case .Camera:
+		return core.CAMERA, true
+	case .Layer:
+		return a.ed.sel.id, true
+	}
+	return 0, false
+}
+
+key_toggle_run :: proc(a: ^App, cur: Cursor) {
+	target, ok := key_target_get(a)
+	if ok && cur.ok {
+		edit_run(a, core.key_toggle(&a.project, cur.cut, target, cur.rel))
+	}
+}
+
+// key_here_get: the selection has a key at the playhead (the ◆ lights).
+key_here_get :: proc(a: ^App) -> bool {
+	target, ok := key_target_get(a)
+	cur := cursor_get(a)
+	if !ok || !cur.ok {
+		return false
+	}
+	for prop in core.target_props_get(target) {
+		if core.key_at_find(&a.project, {cur.cut, target, prop}, cur.rel) >= 0 {
+			return true
+		}
+	}
+	return false
+}
+
+delete_run :: proc(a: ^App) {
+	if a.ed.sel.kind == .Cut {
+		if i := core.cut_index_find(&a.project, a.ed.sel.id); i >= 0 {
+			edit_run(a, core.cut_delete(&a.project, i))
+		}
+	}
+	a.ed.sel = {}
+}

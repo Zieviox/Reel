@@ -12,6 +12,7 @@ Platform :: struct {
 	window:   ^sdl.Window,
 	renderer: ^sdl.Renderer,
 	software: bool, // SDL's software renderer: big triangles must be split
+	dp:       f32, // when > 0: px per dp, for headless shots of a phone
 }
 
 // Texture is a handle: only this package looks inside.
@@ -66,7 +67,7 @@ renderer_handle_get :: proc(p: ^Platform) -> rawptr {
 size_get :: proc(p: ^Platform) -> (w, h: f32, dp: f32) {
 	iw, ih: c.int
 	sdl.GetRenderOutputSize(p.renderer, &iw, &ih)
-	dp = sdl.GetWindowDisplayScale(p.window)
+	dp = p.dp if p.dp > 0 else sdl.GetWindowDisplayScale(p.window)
 	return f32(iw), f32(ih), dp > 0 ? dp : 1
 }
 
