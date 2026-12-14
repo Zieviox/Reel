@@ -6,7 +6,7 @@ Export a video or a playable. Targets: Windows, Linux, Android (equal).
 
 Stack: Odin core, SDL3, Iske (UI description language), Clay. Every library sits behind one wrapper.
 
-Design: `design/` (proposal, UX plan). Status: **step 6 of the build: the `ui` package draws Iske with Clay**. The editor screens (step 7) come next.
+Design: `design/` (proposal, UX plan). Status: **step 7 of the build: the editor** (about half done). State, rules and the remaining tasks: [`design/HANDOVER.md`](design/HANDOVER.md).
 It has run headless only (SDL offscreen + software renderer), not yet on a real screen or on Android.
 
 ## Layout
