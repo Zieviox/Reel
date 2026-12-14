@@ -1,0 +1,34 @@
+// Reel editor, phone first (design/0-ux-plan.md, sections 2-10).
+// Stage on top, Timeline or Board under it, the selection's actions at the
+// bottom. Everything else is a sheet over this screen.
+# Reel -- hd | @TITLE T | ↶ @undo -- of@UNDO- | ↷ @redo -- of@REDO- | ▷ @preview | ⋯ >> Menu
+## Stage ~stage
+## ⏮ @clip_prev | ◂ @frame_prev | ▷ @play -- hd@PLAYING | ⏸ @pause -- hd@PLAYING- | ▸ @frame_next | ⏭ @clip_next | ▦ @board_show -- hd@BOARD | ▤ @timeline_show -- hd@BOARD-
+## Timeline ~timeline -- hd@BOARD
+## Board ~board -- hd@BOARD-
+## + @cut_add -- hd@SEL_NONE- | 🖼 >> Images -- hd@SEL_CUT | 💬 >> Subtitle -- hd@SEL_NONE- | ♪ @sound_add -- hd@SEL_NONE- | @SEL_NAME T -- hd@SEL_NONE | ◆ @key_toggle -- hd@SEL_KEYS- ht@KEY_HERE | 🗑 @delete -- hd@SEL_NONE | ✕ @select_clear -- hd@SEL_NONE
+
+# Images -- d
+## Add images @media_add -- i@./image
+## Remove unused @media_remove_unused
+## @MEDIA L
+### @NAME @swap -- i@PIC ht@LIT
+
+# Subtitle -- d
+## Words t :: @SUB_TEXT
+## Speaker t :: @SUB_WHO
+## Add @subtitle_add
+
+# Menu -- ds
+## Layers >> Layers -- i@./layers
+## Missing files >> Missing -- i@./file hd@MISSING-
+## Dark x :: @DARK
+
+# Layers -- d
+## @LAYERS L
+### @NAME @layer_select -- i@PIC ht@LIT
+
+# Missing -- d
+## @MISSING L
+### @NAME @relink -- i@./file
+#### @FILE T
