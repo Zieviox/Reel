@@ -6,14 +6,15 @@ Export a video or a playable. Targets: Windows, Linux, Android (equal).
 
 Stack: Odin core, SDL3, Iske (UI description language), Clay. Every library sits behind one wrapper.
 
-Design: `design/` (proposal, UX plan). Status: **step 1 of the build, the core**. No window yet.
+Design: `design/` (proposal, UX plan). Status: **steps 1-2 of the build: core, save/load, live folder**. No window yet.
 
 ## Layout
 
 | Folder | What |
 |---|---|
 | `core/` | Records and pure procs. No I/O, no libraries. |
-| `tests/` | Headless tests for `core/`. |
+| `store/` | File edge: project save/load (JSON, safe rename), live folder scan. |
+| `tests/` | Headless tests for `core/` and `store/`. |
 | `tools/bench/` | Speed check of `frame_build` on a big project. |
 | `tools/fnlen.py` | Checks the 30-line limit per proc. |
 
@@ -37,3 +38,9 @@ odin run tools/bench -o:speed
 ```
 
 On the phone (proot Arch) binaries cannot run from /sdcard, so add `-out:/root/bin/reel-tests` (tests) or `-out:/root/bin/reel-bench` (bench).
+
+## Project files
+
+A project is a folder with `project.reel` (JSON, readable, git-friendly). `Project.folder` is the live folder:
+`store.folder_scan` lists its images and sounds; `core.library_sync_build` adds new images and updates changed ones.
+A file that went away keeps its record (the UI shows it as missing). A file from a newer Reel is refused, not damaged.

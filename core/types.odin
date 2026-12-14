@@ -27,6 +27,7 @@ Project :: struct {
 	fps:       int,
 	width:     int,
 	height:    int,
+	folder:    string, // the live folder: its images join the library at once
 	next_id:   Id,
 	images:    [dynamic]Image,
 	layers:    [dynamic]Layer, // draw order: first = back
@@ -37,11 +38,14 @@ Project :: struct {
 	sounds:    [dynamic]Sound,
 }
 
+// Image is a library item. path is relative to the live folder when it is
+// inside it. stamp changes when the file changes (a texture must reload).
 Image :: struct {
-	id:   Id,
-	path: string,
-	w:    int,
-	h:    int,
+	id:    Id,
+	path:  string,
+	w:     int,
+	h:     int,
+	stamp: i64,
 }
 
 Layer :: struct {

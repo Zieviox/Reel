@@ -26,7 +26,7 @@ def procs(path):
 def main():
     args = sys.argv[1:]
     limit = int(args.pop(0)) if args and args[0].isdigit() else 30
-    dirs = args or ['core', 'tests', 'tools']
+    dirs = args or ['core', 'store', 'tests', 'tools']
     over, count, longest = [], 0, 0
     for d in dirs:
         for f in sorted(pathlib.Path(d).rglob('*.odin')):
