@@ -5,7 +5,6 @@
 package ui
 
 import "core:mem/virtual"
-import "core:os"
 import "core:path/filepath"
 import ic "../iske/wrappers/odin/clay"
 import iske "../iske/impl/odin"
@@ -133,8 +132,8 @@ action_run :: proc(u: ^Ui, a: iske.Value) {
 	}
 }
 
-// file_read: a whole text file, or "" (tests and tools).
+// file_read: a whole text file (a path or an APK asset), or "".
 file_read :: proc(path: string) -> string {
-	data, err := os.read_entire_file(path, context.allocator)
-	return string(data) if err == nil else ""
+	data, ok := pf.file_load(path, context.allocator)
+	return string(data) if ok else ""
 }

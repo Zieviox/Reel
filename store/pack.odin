@@ -50,12 +50,9 @@ pack_path_get :: proc(dir, path: string) -> string {
 	return full
 }
 
-// pack_open unpacks a pack into dir (then open dir as a project).
-pack_open :: proc(path, dir: string) -> Error {
-	data, err := os.read_entire_file(path, context.temp_allocator)
-	if err != nil {
-		return error_build(.Read_Failed)
-	}
+// pack_open unpacks a pack (its bytes) into dir (then open dir as a
+// project).
+pack_open :: proc(data: []u8, dir: string) -> Error {
 	files, ok := zip_parse(data)
 	if !ok {
 		return error_build(.Bad_File)

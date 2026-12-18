@@ -2,3 +2,11 @@
 tests/tests
 tools/bench/bench
 /build/
+# Android build (tools/android_build.sh)
+android/.gradle/
+android/app/build/
+android/app/libs/
+android/app/src/main/jniLibs/
+android/local.properties
+android/.sdl/
+android/build/

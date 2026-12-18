@@ -4,6 +4,7 @@ import "core:fmt"
 import "core:os"
 import "core:path/filepath"
 import "core:strings"
+import "../core"
 import pf "../platform"
 import "../store"
 
@@ -43,14 +44,19 @@ export_note_set :: proc(a: ^App, note: string) {
 
 // pack_dir_get: where a pack opens (Reel's own folder, packs/<name>).
 pack_dir_get :: proc(pack: string) -> string {
-	base := strings.trim_suffix(filepath.base(pack), store.PACK_EXT)
+	base := strings.trim_suffix(core.file_name_build(pack, nil, context.temp_allocator), store.PACK_EXT)
 	dir, _ := filepath.join({pf.pref_path_get(context.temp_allocator), "packs", base}, context.temp_allocator)
 	return dir
 }
 
-// pack_unpack: a .reelpack opens as a project folder for the player.
+// pack_unpack: a .reelpack (a path or a content:// address) opens as a
+// project folder for the player.
 pack_unpack :: proc(pack: string) -> (string, store.Error) {
+	data, ok := pf.file_load(pack, context.temp_allocator)
+	if !ok {
+		return "", store.error_build(.Read_Failed)
+	}
 	dir := pack_dir_get(pack)
 	_ = os.make_directory_all(dir)
-	return dir, store.pack_open(pack, dir)
+	return dir, store.pack_open(data, dir)
 }
