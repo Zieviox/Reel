@@ -1,41 +1,36 @@
 # Reel handover
 
-2026-12-14. Same text as the Claude Doc "Reel handover" (https://claude.ai/artifact/9Vt3FYLcjDFkPtT6EE1mET).
+2026-12-18. Same text as the Claude Doc "Reel handover" (https://claude.ai/artifact/9Vt3FYLcjDFkPtT6EE1mET).
 
 ## Status
 
-Steps 1 to 6 are done and pushed. Step 7 (the editor) is about half done: the editor draws and takes taps, but camera moves, file picking and sheets for sound are not built. Steps 8 (Android) and 9 (export) are not started.
+Tasks T1 to T7 are done and pushed. T8 is half done: the playable pack works, video export waits for Gtex's encoder choice. The APK builds (`tools/android_build.sh`, guide `docs/android.md`).
 
-Nothing in Reel has run on a real screen or on Android. Every check ran headless (SDL offscreen driver, software renderer) in the cloud container.
+Nothing in Reel has run on a real screen or on a phone. Every check ran headless (SDL offscreen driver, software renderer) in the cloud container. The APK was built in the cloud and never installed.
 
 | Step | What | State |
 | --- | --- | --- |
-| 1 | Core model: cuts, clips, keys, swaps, subtitles, sounds, ease, undo | Done, tested (25 tests) |
-| 2 | Store: project save and load, live folder scan, library sync | Done, tested |
-| 3 | Platform, text and picture wrappers; player window; 3 subtitle themes | Done; Gtex accepted the themes |
+| 1 | Core model: cuts, clips, keys, swaps, subtitles, sounds, ease, undo | Done, tested |
+| 2 | Store: text project file, live folder scan, library sync, media files | Done, tested |
+| 3 | Platform, text, picture and sound wrappers; player; 3 subtitle themes | Done; Gtex accepted the themes |
 | 4 | Text save file + guide (`docs/text-format.md`) | Done, tested |
 | 5 | Iske in Odin (`impl/odin`, on the Iske branch) | Done: 17 of 18 shared cases match the JS output (not `guide`) |
-| 6 | Clay wrapper for Iske + Reel's `ui` package | Done: measured against the DOM wrapper, 18 cases + 5 dark |
-| 7a | Input to the UI: taps, drags, wheel, typing, screen keyboard, custom element touches | Done, untested by hand |
-| 7b | Editor layout in Iske + commands | Done in part (see task T1) |
-| 7c | Stage and Timeline drawing | Done in part (see task T5) |
-| 7d | Board drawing | Done in part (see task T5) |
-| 7e | Gestures: camera, layer move, nudge, clip handle, pinch | Not started (task T3) |
-| 7f | Add images and sound, Replace file, missing files | Not started (task T4) |
-| 8 | Android build | Not started (task T2) |
-| 9 | Export: video + playable pack | Not started (task T8) |
+| 6 | Clay wrapper for Iske + Reel's `ui` package | Done: measured against the DOM wrapper |
+| 7 | Editor: commands, sheets, Stage gestures, files, Timeline, Board, audio, tuck | Done (T1, T3 to T7), seen in headless shots only |
+| 8 | Android build | Done (T2): APK builds; never run on a phone |
+| 9 | Export | Playable pack done; video waits (T8) |
 
-What the editor does now (seen in headless shots only):
+What the editor does now (headless shots only):
 
-- Top bar: title, undo, redo, Preview, menu. Transport: previous clip, previous frame, play or pause, next frame, next clip, Board or Timeline switch.
-- Timeline: ruler, clip bar with click points, camera keys, one lane per layer with its swaps, words, sound; the playhead stays in the middle.
-- Board: one card per cut (first frame, number, length, a dot when the cut waits for a click).
-- Taps: a lane selects the camera or its layer; the clip bar selects a cut; the ruler moves the playhead; a card selects its cut; the Stage selects the top layer under the finger (else the camera).
-- Drag on the Timeline scrubs. Wheel scrolls the lanes; ctrl + wheel zooms.
-- Toolbar: add cut, Images sheet, Subtitle sheet, key on or off at the playhead, delete cut, clear the selection. A tap on an image swaps the selected layer to it at the playhead; with no layer selected it makes a new layer.
-- Preview runs the old player full screen; Esc comes back at the same frame.
-
-Latest headless shots: `/mnt/project-files/reel/shots/editor/` (Timeline, Board, side by side; demo project at 412 x 915 dp).
+- Top bar: title, undo, redo, Board or Timeline, Preview, menu (Tuck, Export, Layers, Add music, Missing files, Fit the timeline, Dark).
+- Toolbar per selection: add, Images, Subtitle, Sound, rename, Ease (key), nudge left and right, Click (cut waits), layer up and down, Place (number fields), key at the playhead, delete, clear. Hidden buttons take no room (Iske fix `89e411f`).
+- Stage: tap selects; camera: drag pans, pinch zooms, twist rolls, wheel zooms, Shift + drag rolls; layer: the same gestures move, scale and roll it. One undo step per gesture. A chip shows the target.
+- Timeline: tap selects a key, a picture block (opens Images for that swap), a subtitle, a sound; drag scrubs or scrolls (direction lock); pinch or `-` `+` zoom; clip handle drags the end of a clip to another cut line; wave in the Sound lane.
+- Board: cards scroll; a click point per card (tap = on or off); clip bars; first subtitle line; move cuts left and right.
+- Files: pick pictures (more than one: as cuts or as layers), sound, music bed; Replace file; Missing sheet opens by itself and relinks the rest by name; Remove unused (files go to `.removed/`); checker for a missing picture.
+- Sound: WAV and OGG through `snd/`, in sync with the playhead, silent while scrubbing.
+- Tuck: Menu or T; the bar's back button or Esc comes back with the same frame and selection.
+- Export sheet: Playable pack (`.reelpack`, a zip of the text file and `media/`), Open the export folder. `reel <file>.reelpack` opens the player only.
 
 ## Where things are
 
@@ -43,9 +38,9 @@ Two private-branch repos hold all the work. Nothing is merged to `main` in eithe
 
 | What | Where |
 | --- | --- |
-| Reel code | `Zieviox/Reel` (private), branch `claude/project-thread-0cgbdz`, last commit `31b91af` |
-| Iske Odin + Clay wrapper | `Zieviox/Iske` (public; old URL `Zieviox/iske` redirects), branch `claude/project-thread-0cgbdz`, last commit `d477137` |
-| Iske copy inside Reel | `iske/` in Reel, pinned by `iske/PIN` (now `d477137`); update with `tools/iske_pull.sh` |
+| Reel code | `Zieviox/Reel` (private), branch `claude/project-thread-0cgbdz`, branch head |
+| Iske Odin + Clay wrapper | `Zieviox/Iske` (public; old URL `Zieviox/iske` redirects), branch `claude/project-thread-0cgbdz`, last commit `89e411f` |
+| Iske copy inside Reel | `iske/` in Reel, pinned by `iske/PIN` (now `89e411f`); update with `tools/iske_pull.sh` |
 | Design (stage 0) | Reel `design/`: `0-proposal.md`, `0-ux-plan.md`, `0-ui-ux-reference.md`, `4-text-format.md` |
 | Text file guide | Reel `docs/text-format.md` (copy: `/mnt/project-files/reel/text-format-guide.md`) |
 | Shots | `/mnt/project-files/reel/shots/` (`subtitles-*`, `ui-check/`, `editor/`) |
@@ -58,14 +53,16 @@ Reel's packages (each library behind one wrapper; only the wrapper imports it):
 | --- | --- | --- |
 | `core/` | Records and pure procs: model, timing, frame, play, edit builders, undo | none |
 | `store/` | Text project file, live folder scan, library sync | none |
-| `platform/` | Window, events, textures, 2D shapes, text input on or off | SDL3 |
+| `platform/` | Window, events, textures, 2D shapes, text input on or off, file picker, file load (APK assets, `content://`) | SDL3 |
+| `snd/` | Audio out, WAV and OGG decode, sample rate convert | SDL3, `vendor:stb/vorbis` |
 | `text/` | Fonts, measure, draw | SDL3_ttf |
 | `img/` | Picture decode, TGA save | `core:image` |
 | `ui/` | Iske app + Clay layout + drawing through `platform` and `text`; input; data from the app | Iske, Clay |
 | `app/` | The shell: editor (`editor*.odin`, `timeline*.odin`, `board.odin`, `touch.odin`, `custom.odin`) and player (`draw.odin`, `bar.odin`, `input.odin`, `subtitle.odin`) | none |
 | `assets/ui/` | `editor.layout` (the editor in Iske), `reel.style` (copy of Iske `spec/default.style`) | |
 | `assets/fonts/` | Noto Sans 400, 500, 600; Material Symbols subset (`icons.txt`, `icons.codepoints`) | |
-| `tools/` | `demo`, `shot`, `uishot`, `uicheck`, `bench`, `fnlen.py`, `fonts_build.py`, `iske_pull.sh` | |
+| `android/` | Gradle project, `ReelActivity` (SDL's `SDLActivity`), `entry/` (Odin entry `reel_main`), `shim.c` | SDL's Java side |
+| `tools/` | `android_build.sh`, `demo`, `shot`, `uishot`, `uicheck`, `bench`, `fnlen.py`, `fonts_build.py`, `iske_pull.sh` | |
 
 Iske branch content: `impl/odin/` (about 4.4k lines, own ordered JSON value), `wrappers/odin/clay/` (Clay layout of the Iske view, input, typing), new icon symbols in both `impl/js` and `impl/odin` (listed in `spec/SPEC.md`, section "Eval and potential revision").
 
@@ -77,7 +74,7 @@ Code:
 
 - At most 30 lines in each function, honest formatting (no packed lines). Check with `python3 tools/fnlen.py`.
 - Data-oriented and functional: flat records, pure procs, side effects at the edges, no OOP.
-- Every external library sits behind ONE thin wrapper, Odin `vendor` too. Library types never leave the wrapper. In Reel: SDL3 only in `platform/` and `text/`, `core:image` only in `img/`, Iske and Clay only in `ui/`.
+- Every external library sits behind ONE thin wrapper, Odin `vendor` too. Library types never leave the wrapper. In Reel: SDL3 only in `platform/`, `text/` and `snd/`, `core:image` only in `img/`, Iske and Clay only in `ui/`.
 - The core is always Odin. Fix root causes; a guard only when no real fix exists.
 - Names: `noun_verb`, verbs from the closed list in the architecture-design skill. No deprecated words anywhere.
 - Implement only the Iske parts Reel needs. Iske rules and behaviour live in `impl/odin`; the Clay wrapper only lays out, draws and forwards input. Iske anti-CMake rule: a new Iske feature replaces or generalizes an old one, or gets a written reason in the SPEC.
@@ -109,14 +106,14 @@ All commands run from the Reel folder. The cloud container has Odin `dev-2026-10
 ```sh
 L='-extra-linker-flags:-L/opt/sdl3/lib -Wl,-rpath,/opt/sdl3/lib'
 
-# 1. Tests (core, store, text file): 25 pass
+# 1. Tests (core, store, text file, pack): 26 pass
 odin test tests -vet -strict-style
 
 # 2. 30-line limit
 python3 tools/fnlen.py
 
 # 3. Type check each package (odin check does not take linker flags)
-for p in core store platform text img ui app; do odin check $p -vet -strict-style -no-entry-point; done
+for p in core store platform text img snd ui app android/entry; do odin check $p -vet -strict-style -no-entry-point; done
 
 # 4. Build the app
 odin build app -out:/tmp/reel "$L" -vet -strict-style
@@ -131,6 +128,12 @@ SHOT_DP=2 /tmp/reelshot /tmp/reel-demo /tmp/shots 824 1830 edit:30 board:30
 ```
 
 `tools/shot` frames: a number draws the player; `edit:N` the editor with the Timeline; `board:N` with the Board; `box:N`, `movie:N`, `bar:N` the player with that subtitle look. It writes `shot-<i>.tga`.
+
+Android (cloud: NDK r28c, platform android-37.2, Gradle 9.8.1 downloaded to `/tmp/asdk`; phone: see `docs/android.md`):
+
+```sh
+ANDROID_HOME=<sdk> GRADLE=<gradle 9> sh tools/android_build.sh 0.1.0 1
+```
 
 Iske side (in the Iske checkout):
 
@@ -148,112 +151,35 @@ New icon: add its Material Symbols name to `assets/fonts/icons.txt`, run `python
 
 ## Remaining tasks
 
-Do the tasks in this order. T2 comes early because Gtex tests on the phone, and touch can only be tested there. Each task ends with: tests pass, `fnlen.py` clean, headless shots in `/mnt/project-files/reel/shots/`, a commit on the branch, a short report to Gtex.
-
-| # | Task | Size (estimate) |
+| # | Task | State |
 | --- | --- | --- |
-| T1 | Finish the editor commands and sheets | 1 to 2 sessions |
-| T2 | Android build | 1 to 3 sessions |
-| T3 | Stage gestures: camera and layers | 1 to 2 sessions |
-| T4 | Files: add, replace, missing, remove unused | 1 to 2 sessions |
-| T5 | Timeline and Board: finish | 1 to 2 sessions |
-| T6 | Audio playback | 1 session |
-| T7 | Tuck mode in the editor | half a session |
-| T8 | Export: video and playable pack | 2 to 3 sessions, needs a Gtex decision first |
-| T9 | Speed: index children by cut | half a session |
-| T10 | Later: Iske upstream, DOM wrapper quirks | not now |
+| T1, T3 to T7 | Editor | Done; see the open items below |
+| T2 | Android build | Done; Gtex checks it on the phone (`docs/android.md`, "Not tested yet") |
+| T8 | Export | Pack done; video waits for Gtex's encoder choice (decision card in the thread) |
+| T9 | Speed: index children by cut | Only when the Timeline or Board measures slow |
+| T10 | Later | Not now |
 
-### T1. Finish the editor commands and sheets
+Open items (left out or changed while building; ask Gtex where it says so):
 
-The layout (`assets/ui/editor.layout`) and the command switch (`app/editor_run.odin`, `command_run` and `tool_run`) exist. Some toolbar actions and sheets do nothing yet.
+- World view with frame handles (T3 step 5) is not built. The Place sheet (number fields for x, y, size, roll) is the single-pointer way for the camera and layers.
+- Layer moves are not keyed (the model keys only opacity). Ask Gtex if they must be keyed: that is a model change.
+- Lane name column (T5 step 3): not measured, not proposed.
+- Ease options show names, no curves (T5 step 4).
+- T5 "done when" not measured: shots for 200 cuts, 16.7 ms a frame on the phone. Stage and Timeline height split: check on the phone (T5 step 7).
+- Remove unused: undo brings the records back, not the files. The files are in `.removed/` in the project folder.
+- Sound decodes each file whole into memory (long music beds use memory). OGG on desktop needs Odin's stb libraries built once.
+- Open the export folder uses `SDL_OpenURL`; Share on Android is not built.
+- Android: target SDK 34 so Android 15 does not draw Reel under the system bars (Reel does not read `SDL_GetWindowSafeArea` yet); no gesture exclusion for the Timeline edges; there is no project list (Reel opens `/sdcard/Reel/Demo`).
 
-1. Delete for every selection: add core builders `subtitle_delete`, `sound_delete`, `layer_delete` (a layer takes its swaps and keys with it) in `core/edit_parts.odin`, with tests in `tests/edit_parts_test.odin`. Call them from `delete_run`.
-2. Select a subtitle and a sound on the Timeline (tap on its block in `timeline_tap`). The Subtitle sheet then edits the selected subtitle: fill `SUB_TEXT` and `SUB_WHO` from it, and Save writes it back (a new builder `subtitle_set`).
-3. Click point for a selected cut: add `Click x :: @CUT_WAIT` or a `@wait_toggle` button to the toolbar row (`hd@SEL_CUT-`); call `core.cut_wait_set`.
-4. Layers sheet: show and hide (`Layer.hidden`), rename, move up and down (non-drag way, WCAG 2.5.7). Each is one builder + one command.
-5. Keys: Ctrl+Z and Ctrl+Shift+Z for undo and redo in `editor_key_apply` (the platform now sends `ctrl`).
-6. Keep the toolbar to M3 docked toolbar values: 64 dp high, icon buttons 48 dp. Check the toolbar with `tools/uicheck` (the DOM drawing of the same layout is the reference).
+### T8. Video export (remaining part)
 
-Done when: every button and sheet line in `editor.layout` runs a command; one shot per selection kind (none, camera, layer, cut, subtitle, sound); new builders tested.
+Decided: video in any efficient format, click waits ignored. Done: Export sheet, `.reelpack`, player-only open.
 
-### T2. Android build
+1. Gtex picks the encoder (card posted 2026-12-18; recommended FFmpeg, MP4 H.264 + AAC).
+2. A wrapper package for the encoder (only it imports the library): open with size, rate and sample rate; add a frame; add audio; close.
+3. Export run: draw each frame offscreen at the export size, mix the sounds (`core.sound_spans_build`), feed the wrapper. Progress with time left and Cancel; it keeps running when the sheet closes.
 
-Nothing for Android exists yet. Gtex builds on the phone: Android SDK `/root/android/sdk`, Gradle `/root/gradle-9.8.1`, Arch clang (see project memory, "Phone dev setup").
-
-1. Look up the current Odin way to build for Android arm64 (target and subtarget names change between Odin versions) and the SDL3 Android project template (`SDLActivity`). Do not use memory for these.
-2. Build SDL3 and SDL3_ttf for `arm64-v8a` with the NDK. Build Clay for Android arm64 with `iske/wrappers/odin/clay/clay/build-clay.sh` and the NDK clang (the `linux-arm64/clay.a` there is for Linux, not Android).
-3. Files: `ui.file_read` and the font paths use plain file paths. On Android, fonts and layouts sit in the APK assets. Add a read in `platform/` that uses `SDL_LoadFile` (it reads APK assets) and use it for assets.
-4. Project folder: pick where projects live on Android (app folder on shared storage, or a folder Gtex picks). Ask Gtex, recommend one.
-5. Gradle project under `android/` that packs `assets/` and the `.so`. A script `tools/android_build.sh` that does all steps.
-6. Give Gtex the build as single steps, one at a time.
-
-Done when: the APK installs on Gtex's phone, opens the demo project, taps work, the screen keyboard opens for the Subtitle field, the system back gesture does not fight the Timeline edges.
-
-### T3. Stage gestures: camera and layers
-
-`app/touch.odin` now does taps only on the Stage (select the top layer under the finger, else the camera). Plan: `design/0-ux-plan.md` sections 5 and 13.
-
-1. Target chip at the Stage's top left: shows `Camera` or the selected layer's name. With nothing selected, gestures only select.
-2. Camera selected: one-finger drag = pan, two-finger pinch = zoom, twist = roll. Mouse: drag = pan, wheel = zoom, Shift + drag = roll. Each writes keys at the playhead (`core.key_set` for `Cam_X`, `Cam_Y`, `Cam_Zoom`, `Cam_Rot`).
-3. Layer selected: drag moves the layer (`Layer.x`, `Layer.y`, not keyed: only opacity has keys in the model). Pinch scales it. Ask Gtex if layer moves must be keyed too; that is a model change.
-4. One undo step per gesture: apply ops live without history while the finger is down, then one `edit_apply` at release.
-5. Single-pointer way (WCAG 2.5.1): World view switch that zooms out and draws the camera frame with handles (move, corner = zoom, top knob = roll), plus number fields in a sheet.
-6. Nudge buttons for a selected key, swap or subtitle in time: one frame per tap, hold repeats.
-7. Clip handle on the clip bar: drag the end of a clip to another cut line (`core.clip_end_set`).
-
-Done when: journey J3 (camera push-in) works in 4 taps + 2 gestures in a headless test of the touch procs, and on the phone after T2.
-
-### T4. Files: add, replace, missing, remove unused
-
-The model already treats media as a middleman: swaps and sounds point to a media id; `Media.stamp` = 0 means missing. The layout has `Add images`, `Remove unused`, the Missing sheet and `@relink`, but no command does the file work.
-
-1. File picker in `platform/`: `SDL_ShowOpenFileDialog` (async: the answer comes in a callback; turn it into an event). On Android it gives `content://` addresses: copy the picked file into the project folder, so the store keeps plain relative paths.
-2. Add images: pick many; copy into the project folder; the live folder scan adds them. With more than one picked, ask "As cuts" or "As layers" (UX plan section 12; `core.cuts_from_images_create` exists).
-3. Sound: pick a file; it lands at the playhead in the current cut (`Sound.cut` = the cut; music beds `cut` = 0).
-4. Replace file: on a library row, pick a new file; set `Media.path`; every swap that uses it changes (journey J9).
-5. Missing sheet: opens by itself when `MISSING` is not empty after load; Find = pick the file, then relink the other missing files by name in that folder (decided 2026-12-14).
-6. Remove unused: media with no swap and no sound.
-7. Stage placeholder for a missing image: a checker pattern with the file name.
-
-Done when: journeys J1, J6, J9 work; a project with a moved folder shows the Missing sheet and relinks all files with one pick.
-
-### T5. Timeline and Board: finish
-
-1. Zoom without pinch (WCAG 2.5.1): `-`, `+`, `Fit` buttons; pinch zoom with two fingers.
-2. Drag direction lock: a mostly vertical drag scrolls the lanes, a horizontal one scrubs.
-3. Lane names: now drawn over the blocks at the left. Measure and propose a fixed name column (cite M3 values), ask Gtex before changing.
-4. Tap a swap block: the Images sheet opens for that swap. Tap a key: the ease picker sheet (presets in `core.Ease`; each option shows its curve).
-5. Selected cut: outline on the Timeline and the Board.
-6. Board: scroll when the cards do not fit; click point chip between cards (tap = toggle `Cut.wait`); move left and move right buttons; a shared bar under the cards of one clip; first subtitle line on each card.
-7. Phone layout: Stage and Timeline now split the free height equally (both custom elements grow). Check on the phone; if the Stage must keep 16:9, add a size option to custom elements in Iske (needs a SPEC note and Gtex's OK).
-
-Done when: shots for 1, 30 and 200 cuts; Board and Timeline stay under 16.7 ms a frame on the phone (measure).
-
-### T6. Audio playback
-
-`core.sounds_find(p, t)` gives the sounds that play at t and their offsets. Nothing plays sound yet.
-
-1. A new wrapper package `snd/` (SDL3 audio stream; WAV with `SDL_LoadWAV`; OGG with a decoder behind the same wrapper).
-2. Play in the editor and the player: start, stop and seek with the playhead; silent while scrubbing.
-3. Waveform in the Sound lane (peaks computed once per file).
-
-Done when: the demo plays its rain sound in sync after a seek, on PC and on the phone.
-
-### T7. Tuck mode in the editor
-
-Gtex rule: the UI can tuck away any time to the Stage and one thin bar (play, seek with key marks, quick Auto). The old player view (`app/draw.odin`, `app/bar.odin`) is that bar. Add `Tuck` to the editor menu; a tap on the bar's edge or Esc brings the editor back.
-
-Done when: tuck and back keep the frame and the selection.
-
-### T8. Export: video and playable pack
-
-Decided: video in any efficient format, click waits ignored; playable = `.reelpack` + one player binary (proposal v2).
-
-1. Ask Gtex first (decision card): video encoder. Options: the platform encoder (Android MediaCodec, PC ffmpeg or OpenH264 behind a wrapper; small files, more work) or a pure-Odin Motion JPEG in AVI (simple, big files). Recommend one with numbers.
-2. Export sheet (UX plan section 12): Video or Playable; progress with time left and Cancel; keeps running when the sheet closes; Share (Android) or Open folder (PC) at the end.
-3. `.reelpack` = a zip of the text file and the media it uses. The player opens a pack and runs player-only.
-
-Done when: a 30 s demo exports on PC and phone, plays in a stock video player, and the pack opens in the player.
+Done when: the demo exports on PC and phone and plays in a stock video player.
 
 ### T9. Speed: index children by cut
 
