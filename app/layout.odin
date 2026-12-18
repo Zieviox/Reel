@@ -14,7 +14,8 @@ HANDLE_H_DP :: 44 // SliderTokens.HandleHeight
 LABEL_DP :: 14 // body medium text
 TIME_W_DP :: 112 // room for "1:00:00 / 9:59:23" at 14 dp
 
-// Layout of the tucked mode: the Stage and one bar (play, time, seek, Auto).
+// Layout of the tucked mode and Preview: the Stage and one bar (play,
+// time, seek, Auto, back to the editor).
 Layout :: struct {
 	stage: pf.Rect,
 	bar:   pf.Rect,
@@ -22,6 +23,7 @@ Layout :: struct {
 	time:  pf.Rect,
 	track: pf.Rect, // touch area of the seek bar (48 dp high)
 	auto:  pf.Rect,
+	back:  pf.Rect, // back to the editor (Tuck and Preview)
 }
 
 layout_build :: proc(w, h, dp: f32) -> Layout {
@@ -32,7 +34,8 @@ layout_build :: proc(w, h, dp: f32) -> Layout {
 	x := BAR_SIDE_DP * dp
 	l.play = {x, y, t, t}
 	l.time = {l.play.x + t, y, TIME_W_DP * dp, t}
-	l.auto = {w - BAR_SIDE_DP * dp - t, y, t, t}
+	l.back = {w - BAR_SIDE_DP * dp - t, y, t, t}
+	l.auto = {l.back.x - t, y, t, t}
 	track_x := l.time.x + l.time.w
 	l.track = {track_x, y, max(l.auto.x - track_x - 8 * dp, 0), t}
 	return l

@@ -45,6 +45,8 @@ pointer_down_apply :: proc(a: ^App, e: pf.Event) {
 		play_toggle(a)
 	case rect_has(l.auto, e.x, e.y):
 		a.play.auto = !a.play.auto
+	case rect_has(l.back, e.x, e.y):
+		editor_return(a)
 	case rect_has(l.track, e.x, e.y):
 		a.drag = .Track
 		seek_apply(a, e.x)

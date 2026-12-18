@@ -49,6 +49,8 @@ command_run :: proc(a: ^App, c: ui.Command) {
 		_ = core.redo_apply(&a.project, &a.history)
 	case "preview":
 		preview_start(a)
+	case "tuck":
+		tuck_start(a)
 	case "play", "pause":
 		a.play.playing, a.play.auto = c.fn == "play", true
 	case "clip_prev", "clip_next":
@@ -117,6 +119,13 @@ frame_step :: proc(a: ^App, by: int) {
 preview_start :: proc(a: ^App) {
 	a.ed.on = false
 	a.play.auto, a.play.playing, a.play.waiting = false, true, false
+}
+
+// tuck_start: the Stage and the thin bar only (Gtex rule: the UI tucks
+// away any time); the frame and the selection stay for the way back.
+tuck_start :: proc(a: ^App) {
+	a.ed.on = false
+	a.play.playing, a.play.waiting = false, false
 }
 
 // subtitle_run: Done in the Subtitle sheet: the selected subtitle takes

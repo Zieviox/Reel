@@ -32,6 +32,8 @@ editor_key_apply :: proc(a: ^App, e: pf.Event) {
 		command_run(a, {fn = "pause" if a.play.playing else "play"})
 	case .Left, .Right:
 		frame_step(a, (-1 if e.key == .Left else 1) * (a.project.fps if e.shift else 1))
+	case .T:
+		tuck_start(a)
 	case .Escape:
 		a.ed.sel = {}
 	}

@@ -16,6 +16,7 @@ ON_PRIMARY :: pf.Color{0.20, 0.10, 0.02, 1}
 
 ICON_PLAY :: ""
 ICON_PAUSE :: ""
+ICON_BACK :: "\ue5ce" // expand_less: back to the editor
 ICON_AUTO :: ""
 
 screen_draw :: proc(a: ^App) {
