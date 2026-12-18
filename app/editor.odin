@@ -58,7 +58,8 @@ Data_Row :: struct {
 	name: string `json:"NAME"`,
 	pic:  string `json:"PIC"`,
 	file: string `json:"FILE"`,
-	lit:  bool `json:"LIT"`,
+	lit:   bool `json:"LIT"`,
+	shown: bool `json:"SHOWN"`,
 }
 
 // View_Data: what the layout reads (Iske data is in CAPS).
@@ -72,6 +73,9 @@ View_Data :: struct {
 	sel_layer: bool `json:"SEL_LAYER"`,
 	sel_cut:   bool `json:"SEL_CUT"`,
 	sel_keys:  bool `json:"SEL_KEYS"`,
+	sel_sub:   bool `json:"SEL_SUB"`,
+	sel_sound: bool `json:"SEL_SOUND"`,
+	cut_wait:  bool `json:"CUT_WAIT"`,
 	sel_name:  string `json:"SEL_NAME"`,
 	key_here:  bool `json:"KEY_HERE"`,
 	media:     []Data_Row `json:"MEDIA"`,
@@ -109,6 +113,11 @@ selection_data_set :: proc(a: ^App, d: ^View_Data) {
 	d.sel_layer = s.kind == .Layer
 	d.sel_cut = s.kind == .Cut
 	d.sel_keys = s.kind == .Camera || s.kind == .Layer
+	d.sel_sub = s.kind == .Subtitle
+	d.sel_sound = s.kind == .Sound
+	if i := core.cut_index_find(&a.project, s.id); s.kind == .Cut && i >= 0 {
+		d.cut_wait = a.project.cuts[i].wait
+	}
 	switch s.kind {
 	case .None:
 	case .Camera:
@@ -142,7 +151,7 @@ media_rows_build :: proc(a: ^App) -> []Data_Row {
 	shown := shown_image_get(a)
 	for m in a.project.media {
 		if m.kind == .Image {
-			append(&rows, Data_Row{m.name, picture_address(m), m.path, m.id == shown})
+			append(&rows, Data_Row{name = m.name, pic = picture_address(m), file = m.path, lit = m.id == shown})
 		}
 	}
 	return rows[:]
@@ -152,7 +161,7 @@ layer_rows_build :: proc(a: ^App) -> []Data_Row {
 	rows := make([dynamic]Data_Row, context.temp_allocator)
 	#reverse for l in a.project.layers { // top layer first
 		lit := a.ed.sel.kind == .Layer && a.ed.sel.id == l.id
-		append(&rows, Data_Row{name = l.name, lit = lit})
+		append(&rows, Data_Row{name = l.name, lit = lit, shown = !l.hidden})
 	}
 	return rows[:]
 }

@@ -65,9 +65,9 @@ timeline_wheel :: proc(a: ^App, t: ui.Touch, dp: f32) {
 	v.top = max(v.top - t.wheel * 40 * dp, 0)
 }
 
-// timeline_tap: the camera lane selects the camera, a layer lane its
-// layer, the clip bar the cut under the finger, the ruler moves the
-// playhead there.
+// timeline_tap: the ruler moves the playhead there; any other lane
+// selects what is under the finger. A selected subtitle fills the
+// Subtitle sheet, so the sheet edits it.
 timeline_tap :: proc(a: ^App, t: ui.Touch, dp: f32) {
 	s := Span{{0, 0, t.size.x, t.size.y}, t.size.x / 2, a.play.t, a.ed.view.frame_dp * dp}
 	frame := int(s.t + f64((t.pos.x - s.mid) / s.per))
@@ -75,21 +75,47 @@ timeline_tap :: proc(a: ^App, t: ui.Touch, dp: f32) {
 		if t.pos.y < l.y || t.pos.y >= l.y + l.h {
 			continue
 		}
-		#partial switch l.kind {
-		case .Ruler:
-			a.play.t = f64(clamp(frame, 0, max(core.project_length_get(&a.project) - 1, 0)))
-		case .Clips:
-			if i, _, ok := core.cut_find(&a.project, frame); ok {
-				a.ed.sel = {.Cut, a.project.cuts[i].id}
-			}
-		case .Camera:
-			a.ed.sel = {.Camera, 0}
-		case .Layer:
-			a.ed.sel = {.Layer, l.layer}
-		}
 		a.ed.dirty = true
+		if l.kind == .Ruler {
+			a.play.t = f64(clamp(frame, 0, max(core.project_length_get(&a.project) - 1, 0)))
+			return
+		}
+		a.ed.sel = lane_pick(a, l, frame)
+		if i := core.table_index_find(a.project.subtitles[:], a.ed.sel.id); a.ed.sel.kind == .Subtitle && i >= 0 {
+			sub_fields_set(a, a.project.subtitles[i].text, a.project.subtitles[i].speaker)
+		}
 		return
 	}
+}
+
+// lane_pick: what a tap at frame selects in lane l.
+lane_pick :: proc(a: ^App, l: Lane, frame: int) -> Selection {
+	starts := core.cut_starts_build(&a.project, context.temp_allocator)
+	#partial switch l.kind {
+	case .Clips:
+		if i, _, ok := core.cut_find(&a.project, frame); ok {
+			return {.Cut, a.project.cuts[i].id}
+		}
+	case .Camera:
+		return {.Camera, 0}
+	case .Layer:
+		return {.Layer, l.layer}
+	case .Subtitles:
+		for sub in a.project.subtitles {
+			start := starts[sub.cut]
+			if frame >= start + sub.rel_in && frame < start + sub.rel_out {
+				return {.Subtitle, sub.id}
+			}
+		}
+	case .Sounds:
+		for so in a.project.sounds {
+			base := starts[so.cut] if so.cut != 0 else 0
+			if frame >= base + so.rel && frame < base + so.rel + so.length {
+				return {.Sound, so.id}
+			}
+		}
+	}
+	return {}
 }
 
 // board_touch: a tap on a card selects its cut and moves the playhead to

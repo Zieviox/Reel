@@ -26,6 +26,7 @@ Key :: enum u8 {
 	Escape,
 	A,
 	T,
+	Z,
 }
 
 // Event is one input in Reel's own terms: touch and mouse are both pointers.
@@ -130,6 +131,8 @@ key_from_sdl :: proc(k: sdl.Keycode) -> Key {
 		return .A
 	case sdl.K_T:
 		return .T
+	case sdl.K_Z:
+		return .Z
 	}
 	return .Other
 }

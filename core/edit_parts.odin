@@ -99,3 +99,70 @@ children_delete_build :: proc(table: []$T, cut: Id, ops: ^[dynamic]Op) {
 		}
 	}
 }
+
+// record_delete: one subtitle or sound goes.
+record_delete :: proc(rec: Record, allocator := context.allocator) -> []Op {
+	return slice_build(Op{kind = .Delete, rec = rec}, allocator)
+}
+
+// layer_delete: the layer and its swaps and keys.
+layer_delete :: proc(p: ^Project, id: Id, allocator := context.allocator) -> []Op {
+	i := table_index_find(p.layers[:], id)
+	if i < 0 {
+		return nil
+	}
+	ops := make([dynamic]Op, allocator)
+	for s in p.swaps {
+		if s.layer == id {
+			append(&ops, Op{kind = .Delete, rec = s})
+		}
+	}
+	for k in p.keys {
+		if k.target == id {
+			append(&ops, Op{kind = .Delete, rec = k})
+		}
+	}
+	append(&ops, Op{kind = .Delete, rec = p.layers[i]})
+	return ops[:]
+}
+
+subtitle_set :: proc(p: ^Project, id: Id, text, speaker: string, allocator := context.allocator) -> []Op {
+	i := table_index_find(p.subtitles[:], id)
+	if i < 0 {
+		return nil
+	}
+	s := p.subtitles[i]
+	s.text, s.speaker = text, speaker
+	return slice_build(set_op_build(s), allocator)
+}
+
+layer_hidden_set :: proc(p: ^Project, id: Id, hidden: bool, allocator := context.allocator) -> []Op {
+	i := table_index_find(p.layers[:], id)
+	if i < 0 {
+		return nil
+	}
+	l := p.layers[i]
+	l.hidden = hidden
+	return slice_build(set_op_build(l), allocator)
+}
+
+// layer_move: by +1 = one place up (drawn later, over more layers).
+layer_move :: proc(p: ^Project, id: Id, by: int, allocator := context.allocator) -> []Op {
+	i := table_index_find(p.layers[:], id)
+	to := i + by
+	if i < 0 || to < 0 || to >= len(p.layers) {
+		return nil
+	}
+	return slice_build(set_op_build(p.layers[i], to), allocator)
+}
+
+// layer_place_set: where a layer sits (project px), its scale and roll.
+layer_place_set :: proc(p: ^Project, id: Id, x, y, scale, rot: f32, allocator := context.allocator) -> []Op {
+	i := table_index_find(p.layers[:], id)
+	if i < 0 {
+		return nil
+	}
+	l := p.layers[i]
+	l.x, l.y, l.scale, l.rot = x, y, max(scale, 0.01), rot
+	return slice_build(set_op_build(l), allocator)
+}

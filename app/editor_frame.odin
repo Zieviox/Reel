@@ -21,6 +21,10 @@ editor_input_apply :: proc(a: ^App, e: pf.Event) {
 }
 
 editor_key_apply :: proc(a: ^App, e: pf.Event) {
+	if e.ctrl && e.key == .Z {
+		command_run(a, {fn = "redo" if e.shift else "undo"})
+		return
+	}
 	#partial switch e.key {
 	case .Space:
 		command_run(a, {fn = "pause" if a.play.playing else "play"})

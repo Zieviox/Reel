@@ -48,3 +48,25 @@ ui_colour_get :: proc(u: ^Ui, role: string, alpha: f32 = 1) -> pf.Color {
 	c := ic.colour_get(u.clay, role, alpha)
 	return {c[0] / 255, c[1] / 255, c[2] / 255, c[3] / 255}
 }
+
+// ui_data_merge sets some keys of the layout's data (a JSON object),
+// keeping every other key.
+ui_data_merge :: proc(u: ^Ui, json: string) {
+	next := &u.datas[1 - u.data_at]
+	virtual.arena_free_all(next)
+	context.allocator = virtual.arena_allocator(next)
+	add, _ := iske.json_parse(json)
+	n, ok := add.(iske.Obj)
+	if !ok {
+		return
+	}
+	o := iske.obj_make()
+	if old, has := u.store.data.(iske.Obj); has {
+		o = iske.value_clone(old).(iske.Obj)
+	}
+	for k, i in n.keys {
+		iske.obj_set(&o, k, n.vals[i])
+	}
+	u.store.data = o
+	u.data_at = 1 - u.data_at
+}

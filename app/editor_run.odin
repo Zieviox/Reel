@@ -1,5 +1,6 @@
 package app
 
+import "core:encoding/json"
 import "core:strings"
 import core "../core"
 import ui "../ui"
@@ -66,8 +67,14 @@ tool_run :: proc(a: ^App, c: ui.Command) {
 	switch c.fn {
 	case "cut_add":
 		edit_run(a, core.cut_add(&a.project, int(a.play.t)))
-	case "subtitle_add":
+	case "subtitle_done":
 		subtitle_run(a, cur)
+	case "wait_toggle":
+		wait_toggle_run(a)
+	case "layer_up", "layer_down":
+		edit_run(a, core.layer_move(&a.project, a.ed.sel.id, 1 if c.fn == "layer_up" else -1))
+	case "layer_show":
+		layer_show_run(a, c.at)
 	case "key_toggle":
 		key_toggle_run(a, cur)
 	case "delete":
@@ -92,6 +99,8 @@ preview_start :: proc(a: ^App) {
 	a.play.auto, a.play.playing, a.play.waiting = false, true, false
 }
 
+// subtitle_run: Done in the Subtitle sheet: the selected subtitle takes
+// the words; with none selected, a new one starts at the playhead.
 subtitle_run :: proc(a: ^App, cur: Cursor) {
 	text := ui.ui_text_get(&a.ed.ui, "SUB_TEXT")
 	if !cur.ok || strings.trim_space(text) == "" {
@@ -99,9 +108,41 @@ subtitle_run :: proc(a: ^App, cur: Cursor) {
 	}
 	who := ui.ui_text_get(&a.ed.ui, "SUB_WHO")
 	text, who = project_string(a, text), project_string(a, who)
-	edit_run(a, core.subtitle_add(&a.project, cur.cut, cur.rel, text, who))
-	ui.ui_data_set(&a.ed.ui, `{"SUB_TEXT": "", "SUB_WHO": ""}`, nil)
+	if a.ed.sel.kind == .Subtitle {
+		edit_run(a, core.subtitle_set(&a.project, a.ed.sel.id, text, who))
+	} else {
+		edit_run(a, core.subtitle_add(&a.project, cur.cut, cur.rel, text, who))
+	}
+	sub_fields_set(a, "", "")
+}
+
+// sub_fields_set: the Subtitle sheet's fields (a new JSON object: the
+// words are the person's).
+sub_fields_set :: proc(a: ^App, text, who: string) {
+	Fields :: struct {
+		text: string `json:"SUB_TEXT"`,
+		who:  string `json:"SUB_WHO"`,
+	}
+	out, err := json.marshal(Fields{text, who}, allocator = context.temp_allocator)
+	if err == nil {
+		ui.ui_data_merge(&a.ed.ui, string(out))
+	}
 	a.ed.dirty = true
+}
+
+wait_toggle_run :: proc(a: ^App) {
+	if i := core.cut_index_find(&a.project, a.ed.sel.id); a.ed.sel.kind == .Cut && i >= 0 {
+		edit_run(a, core.cut_wait_set(&a.project, i, !a.project.cuts[i].wait))
+	}
+}
+
+// layer_show_run: the Show switch on a row of the Layers sheet.
+layer_show_run :: proc(a: ^App, at: string) {
+	n := len(a.project.layers) - 1 - at_index(at)
+	if n >= 0 && n < len(a.project.layers) {
+		l := a.project.layers[n]
+		edit_run(a, core.layer_hidden_set(&a.project, l.id, !l.hidden))
+	}
 }
 
 // key_target_get: the selection's key target (camera or a layer).
@@ -138,9 +179,21 @@ key_here_get :: proc(a: ^App) -> bool {
 }
 
 delete_run :: proc(a: ^App) {
-	if a.ed.sel.kind == .Cut {
-		if i := core.cut_index_find(&a.project, a.ed.sel.id); i >= 0 {
-			edit_run(a, core.cut_delete(&a.project, i))
+	p, id := &a.project, a.ed.sel.id
+	#partial switch a.ed.sel.kind {
+	case .Cut:
+		if i := core.cut_index_find(p, id); i >= 0 {
+			edit_run(a, core.cut_delete(p, i))
+		}
+	case .Layer:
+		edit_run(a, core.layer_delete(p, id))
+	case .Subtitle:
+		if i := core.table_index_find(p.subtitles[:], id); i >= 0 {
+			edit_run(a, core.record_delete(p.subtitles[i]))
+		}
+	case .Sound:
+		if i := core.table_index_find(p.sounds[:], id); i >= 0 {
+			edit_run(a, core.record_delete(p.sounds[i]))
 		}
 	}
 	a.ed.sel = {}
