@@ -53,9 +53,53 @@ frame_draw :: proc(a: ^App, box: pf.Rect, t: f64) -> (f: core.Frame, area: pf.Re
 	for d in f.layers {
 		if tex, has := texture_get(a, d.image); has {
 			pf.quad_draw(&a.plat, tex, core.affine_apply(fit, d.place), d.opacity)
+		} else {
+			missing_draw(a, core.affine_apply(fit, d.place), d)
 		}
 	}
 	return f, area, true
+}
+
+CHECKER :: 64 // px; 8 px squares
+
+// missing_draw: a picture whose file is missing shows as a checker
+// pattern of its size (512 px square when Reel never read it), with its
+// name in the middle.
+missing_draw :: proc(a: ^App, place: core.Affine, d: core.Layer_Draw) {
+	i := core.media_index_find(&a.project, d.image)
+	if i < 0 {
+		return
+	}
+	med := a.project.media[i]
+	w, h := f32(med.w), f32(med.h)
+	m := place
+	if med.w <= 0 || med.h <= 0 {
+		w, h = 512, 512
+		m = core.affine_apply(place, core.translation_build(-256, -256))
+	}
+	if !a.checker.ok {
+		a.checker = checker_create(a)
+	}
+	stretch := core.Affine{w / CHECKER, 0, 0, h / CHECKER, 0, 0}
+	pf.quad_draw(&a.plat, a.checker.tex, core.affine_apply(m, stretch), d.opacity)
+	_, _, dp := pf.size_get(&a.plat)
+	px := int(14 * dp)
+	tw, th := tx.text_measure(&a.text, .Medium, px, med.name)
+	c := core.affine_point_apply(m, w / 2, h / 2)
+	tx.text_draw(&a.text, .Medium, px, med.name, c.x - tw / 2, c.y - th / 2, {0, 0, 0, 1})
+}
+
+checker_create :: proc(a: ^App) -> Slot {
+	px := make([]u8, CHECKER * CHECKER * 4, context.temp_allocator)
+	for y in 0 ..< CHECKER {
+		for x in 0 ..< CHECKER {
+			v := u8(176 if (x / 8 + y / 8) % 2 == 0 else 128)
+			i := (y * CHECKER + x) * 4
+			px[i], px[i + 1], px[i + 2], px[i + 3] = v, v, v, 255
+		}
+	}
+	tex, ok := pf.texture_create(&a.plat, px, CHECKER, CHECKER)
+	return {tex = tex, ok = ok}
 }
 
 subtitle_get :: proc(p: ^core.Project, id: core.Id) -> (core.Subtitle, bool) {

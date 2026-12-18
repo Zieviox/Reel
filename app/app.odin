@@ -37,6 +37,8 @@ App :: struct {
 	drag:     Drag,
 	last:     f64,
 	scanned:  f64,
+	sound:    Sound_State,
+	checker:  Slot, // the pattern drawn for a missing picture
 	error:    store.Error,
 	warnings: []store.Warning, // text file lines Reel kept without understanding
 	running:  bool,
@@ -58,6 +60,9 @@ app_open :: proc(a: ^App, dir, fonts: string, headless := false) -> bool {
 	}
 	a.dir = dir
 	project_open(a)
+	if !headless {
+		sound_open(a)
+	}
 	a.last = pf.time_get()
 	a.running = true
 	return editor_open(a, fonts)
@@ -85,11 +90,16 @@ app_close :: proc(a: ^App) {
 		pf.texture_delete(s.tex)
 	}
 	delete(a.textures)
+	if a.checker.ok {
+		pf.texture_delete(a.checker.tex)
+	}
 	delete(a.events)
+	delete(a.ed.added)
 	ui.ui_close(&a.ed.ui)
 	core.history_delete(&a.history)
 	core.project_delete(&a.project)
 	virtual.arena_destroy(&a.arena)
+	sound_close(a)
 	tx.text_close(&a.text)
 	pf.platform_close(&a.plat)
 }
@@ -125,12 +135,15 @@ project_open :: proc(a: ^App) {
 
 // folder_sync adds new files of the live folder, and checks every library
 // file for a change or a loss (stamp 0 = missing).
-folder_sync :: proc(a: ^App) -> bool {
+folder_sync :: proc(a: ^App, extra: []string = nil) -> bool {
 	files: [dynamic]core.Folder_File
 	files.allocator = context.temp_allocator
 	if a.project.folder != "" {
 		found := store.folder_scan(media_path_get(a, a.project.folder), a.project.folder, context.temp_allocator)
 		append(&files, ..found)
+	}
+	for path in extra {
+		append(&files, store.file_stat(media_path_get(a, path), path))
 	}
 	unseen := core.library_unseen_list(&a.project, files[:], context.temp_allocator)
 	for path in unseen {
@@ -170,6 +183,7 @@ app_step :: proc(a: ^App) -> bool {
 	now := pf.time_get()
 	was := a.play.t
 	a.play = core.play_apply(&a.project, a.play, {dt = now - a.last})
+	sound_step(a)
 	a.ed.dirty ||= a.play.t != was && a.ed.on
 	if a.ed.on {
 		editor_frame(a, f32(now - a.last))

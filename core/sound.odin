@@ -32,3 +32,24 @@ sound_base_get :: proc(starts: map[Id]int, cut: Id) -> (int, bool) {
 	base, ok := starts[cut]
 	return base, ok
 }
+
+// Sound_Span is one sound on the whole animatic's time line.
+Sound_Span :: struct {
+	media:  Id,
+	start:  f64, // frames from the animatic's start
+	length: int, // frames
+	gain:   f32,
+}
+
+// sound_spans_build: every sound with its start (the mixer takes the ones
+// that overlap the stretch it fills).
+sound_spans_build :: proc(p: ^Project, allocator := context.allocator) -> []Sound_Span {
+	starts := cut_starts_build(p, context.temp_allocator)
+	out := make([dynamic]Sound_Span, 0, len(p.sounds), allocator)
+	for s in p.sounds {
+		if base, ok := sound_base_get(starts, s.cut); ok {
+			append(&out, Sound_Span{s.media, f64(base + s.rel), s.length, s.gain})
+		}
+	}
+	return out[:]
+}

@@ -11,6 +11,8 @@ editor_input_apply :: proc(a: ^App, e: pf.Event) {
 		a.running = false
 	case .Background:
 		project_save(a)
+	case .Files:
+		files_apply(a, e.files)
 	case .Key:
 		if !ui.ui_event(&a.ed.ui, e) {
 			editor_key_apply(a, e)

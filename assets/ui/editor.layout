@@ -9,10 +9,18 @@
 ## + @cut_add -- hd@SEL_NONE- | 🖼 >> Images -- hd@SEL_CUT | 💬 >> Subtitle -- hd@SEL_NONE- | ♪ @sound_add -- hd@SEL_NONE- | @SEL_NAME T -- hd@SEL_NAME- | ✎ >> Subtitle -- hd@SEL_SUB- | ← @nudge_back -- hd@SEL_TIMED- | → @nudge_on -- hd@SEL_TIMED- | Click x @CUT_WAIT @wait_toggle -- hd@SEL_CUT- | ↑ @layer_up -- hd@SEL_LAYER- | ↓ @layer_down -- hd@SEL_LAYER- | ✥ >> Place -- hd@SEL_KEYS- | ◆ @key_toggle -- hd@SEL_KEYS- ht@KEY_HERE | 🗑 @delete -- hd@SEL_DEL- | ✕ @select_clear -- hd@SEL_NONE
 
 # Images -- d
-## Add images @media_add -- i@./image
-## Remove unused @media_remove_unused
+## Add pictures @media_add -- i@./image
+## Remove unused >> Remove unused -- i@./files
 ## @MEDIA L
-### @NAME @swap -- i@PIC ht@LIT
+### @NAME @swap -- i@PIC ht@LIT | ⇄ @media_replace
+
+# Add pictures
+## @ADD_TEXT T
+## Library only < | As layers @add_layers | As cuts @add_cuts
+
+# Remove unused
+## @UNUSED_TEXT T
+## Cancel < | Remove @media_remove_unused
 
 # Subtitle -- d
 ## Words t :: @SUB_TEXT
@@ -30,6 +38,7 @@
 
 # Menu -- ds
 ## Layers >> Layers -- i@./layers
+## Add music @music_add -- i@./music
 ## Missing files >> Missing -- i@./file hd@MISSING-
 ## Fit the timeline @zoom_fit -- hd@BOARD
 ## Dark x :: @DARK

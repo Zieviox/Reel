@@ -13,6 +13,7 @@ Platform :: struct {
 	renderer: ^sdl.Renderer,
 	software: bool, // SDL's software renderer: big triangles must be split
 	dp:       f32, // when > 0: px per dp, for headless shots of a phone
+	picks:    ^Picks, // open dialog answers (SDL calls back, maybe on another thread)
 }
 
 // Texture is a handle: only this package looks inside.
@@ -49,10 +50,12 @@ platform_open :: proc(title: string, w, h: int, headless := false) -> (Platform,
 	sdl.SetRenderVSync(p.renderer, 1)
 	sdl.SetRenderDrawBlendMode(p.renderer, {.BLEND})
 	p.software = sdl.GetRendererName(p.renderer) == sdl.SOFTWARE_RENDERER
+	p.picks = new(Picks)
 	return p, true
 }
 
 platform_close :: proc(p: ^Platform) {
+	free(p.picks)
 	sdl.DestroyRenderer(p.renderer)
 	sdl.DestroyWindow(p.window)
 	sdl.Quit()

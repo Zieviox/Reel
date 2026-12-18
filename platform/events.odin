@@ -14,6 +14,7 @@ Event_Kind :: enum u8 {
 	Text, // typed text (after text_input_set on)
 	Resize,
 	Background, // the app goes to the background: save now
+	Files, // the open dialog's answer (no files: cancelled)
 }
 
 Key :: enum u8 {
@@ -40,6 +41,7 @@ Event :: struct {
 	shift:   bool,
 	ctrl:    bool,
 	text:    string, // Text: the characters (temp allocator)
+	files:   []string, // Files: paths or content:// addresses (temp allocator)
 }
 
 events_poll :: proc(p: ^Platform, out: ^[dynamic]Event) {
@@ -55,6 +57,7 @@ events_poll :: proc(p: ^Platform, out: ^[dynamic]Event) {
 			append(out, ev)
 		}
 	}
+	picks_take(p, out)
 }
 
 event_from_sdl :: proc(p: ^Platform, e: sdl.Event) -> Event {

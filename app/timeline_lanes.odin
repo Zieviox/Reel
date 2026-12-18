@@ -107,5 +107,28 @@ sounds_draw :: proc(a: ^App, s: Span, r: pf.Rect, dp: f32) {
 	for so in a.project.sounds {
 		base := starts[so.cut] if so.cut != 0 else 0
 		block_draw(a, s, r, base + so.rel, base + so.rel + so.length, media_name_get(a, so.media), "surface-container-high", dp)
+		wave_draw(a, s, r, base + so.rel, so, dp)
+	}
+}
+
+// wave_draw: the sound's loudness under its block, one bar per 2 dp.
+wave_draw :: proc(a: ^App, s: Span, r: pf.Rect, from: int, so: core.Sound, dp: f32) {
+	slot := pcm_slot_get(a, so.media)
+	if !slot.ok || len(slot.peaks) == 0 {
+		return
+	}
+	x0 := max(span_x(s, f64(from)), s.box.x)
+	x1 := min(span_x(s, f64(from + so.length)), s.box.x + s.box.w)
+	mid, half := r.y + r.h - 9 * dp, 7 * dp
+	colour := ui.ui_colour_get(&a.ed.ui, "on-surface-variant", 0.6)
+	peaks_per_frame := 100 / f64(max(a.project.fps, 1))
+	for x := x0; x < x1; x += 2 * dp {
+		frame := s.t + f64(x - s.box.x - s.mid) / f64(s.per) - f64(from)
+		k := int(frame * peaks_per_frame)
+		if k < 0 || k >= len(slot.peaks) {
+			continue
+		}
+		v := min(slot.peaks[k], 1) * half
+		pf.rect_fill(&a.plat, {x, mid - v, dp, 2 * v + dp}, colour)
 	}
 }

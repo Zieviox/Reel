@@ -91,6 +91,8 @@ tool_run :: proc(a: ^App, c: ui.Command) {
 		swap_run(a, cur, c.at)
 	case "layer_select":
 		layer_select_run(a, c.at)
+	case:
+		file_command_run(a, c)
 	}
 }
 

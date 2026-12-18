@@ -33,6 +33,8 @@ Editor :: struct {
 	gesture:  Gesture,
 	grab:     Grab,
 	place_at: Place_At,
+	pick:     Pick, // what the open dialog is for
+	added:    [dynamic]core.Id, // pictures just added (the Add pictures dialog places them)
 }
 
 // UI_KEEP: the layout's own data (what the person types or sets there).
@@ -53,6 +55,7 @@ editor_open :: proc(a: ^App, fonts: string) -> bool {
 	a.ed.ui.custom_draw, a.ed.ui.custom_data = custom_draw, a
 	a.ed.on, a.ed.dirty = true, true
 	a.ed.view = timeline_view_create()
+	missing_sheet_open(a)
 	return true
 }
 
@@ -86,6 +89,8 @@ View_Data :: struct {
 	media:     []Data_Row `json:"MEDIA"`,
 	layers:    []Data_Row `json:"LAYERS"`,
 	missing:   []Data_Row `json:"MISSING"`,
+	add_text:  string `json:"ADD_TEXT"`,
+	unused:    string `json:"UNUSED_TEXT"`,
 }
 
 // editor_data_push gives the layout the project's state, when it changed.
@@ -104,6 +109,8 @@ editor_data_push :: proc(a: ^App) {
 		layers   = layer_rows_build(a),
 		missing  = missing_rows_build(a),
 		key_here = key_here_get(a),
+		add_text = added_text_get(a),
+		unused   = unused_text_get(a),
 	}
 	selection_data_set(a, &d)
 	out, err := json.marshal(d, allocator = context.temp_allocator)
