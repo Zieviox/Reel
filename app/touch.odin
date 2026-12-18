@@ -57,17 +57,17 @@ timeline_wheel :: proc(a: ^App, t: ui.Touch, dp: f32) {
 // selects what is under the finger. A selected subtitle fills the
 // Subtitle sheet, so the sheet edits it.
 timeline_tap :: proc(a: ^App, t: ui.Touch, dp: f32) {
-	frame := int(touch_frame_get(a, t, dp))
+	frame := touch_frame_get(a, t, dp)
 	for l in lanes_build(&a.project, dp, a.ed.view.top) {
 		if t.pos.y < l.y || t.pos.y >= l.y + l.h {
 			continue
 		}
 		a.ed.dirty = true
 		if l.kind == .Ruler {
-			a.play.t = f64(clamp(frame, 0, max(core.project_length_get(&a.project) - 1, 0)))
+			a.play.t = clamp(math.floor(frame), 0, f64(max(core.project_length_get(&a.project) - 1, 0)))
 			return
 		}
-		a.ed.sel = lane_pick(a, l, frame)
+		a.ed.sel = lane_pick(a, l, frame, f64(12 / a.ed.view.frame_dp))
 		if i := core.table_index_find(a.project.subtitles[:], a.ed.sel.id); a.ed.sel.kind == .Subtitle && i >= 0 {
 			sub_fields_set(a, a.project.subtitles[i].text, a.project.subtitles[i].speaker)
 		}
@@ -75,60 +75,74 @@ timeline_tap :: proc(a: ^App, t: ui.Touch, dp: f32) {
 	}
 }
 
-// lane_pick: what a tap at frame selects in lane l.
-lane_pick :: proc(a: ^App, l: Lane, frame: int) -> Selection {
+// lane_pick: what a tap at frame selects in lane l (a key within slop
+// frames first).
+lane_pick :: proc(a: ^App, l: Lane, frame, slop: f64) -> Selection {
 	starts := core.cut_starts_build(&a.project, context.temp_allocator)
 	#partial switch l.kind {
 	case .Clips:
-		if i, _, ok := core.cut_find(&a.project, frame); ok {
+		if i, _, ok := core.cut_find(&a.project, int(frame)); ok {
 			return {.Cut, a.project.cuts[i].id}
 		}
-	case .Camera:
-		return {.Camera, 0}
-	case .Layer:
-		return {.Layer, l.layer}
+	case .Camera, .Layer:
+		target := core.CAMERA if l.kind == .Camera else l.layer
+		if id, ok := key_near_find(a, starts, target, frame, slop); ok {
+			return {.Key, id}
+		}
+		if l.kind == .Layer {
+			swap_open(a, l.layer, int(frame))
+		}
+		return {.Layer, l.layer} if l.kind == .Layer else {.Camera, 0}
 	case .Subtitles:
 		for sub in a.project.subtitles {
-			start := starts[sub.cut]
-			if frame >= start + sub.rel_in && frame < start + sub.rel_out {
+			if f := int(frame) - starts[sub.cut]; f >= sub.rel_in && f < sub.rel_out {
 				return {.Subtitle, sub.id}
 			}
 		}
 	case .Sounds:
-		for so in a.project.sounds {
-			base := starts[so.cut] if so.cut != 0 else 0
-			if frame >= base + so.rel && frame < base + so.rel + so.length {
-				return {.Sound, so.id}
-			}
+		return sound_pick(a, starts, int(frame))
+	}
+	return {}
+}
+
+sound_pick :: proc(a: ^App, starts: map[core.Id]int, frame: int) -> Selection {
+	for so in a.project.sounds {
+		base := starts[so.cut] if so.cut != 0 else 0
+		if frame >= base + so.rel && frame < base + so.rel + so.length {
+			return {.Sound, so.id}
 		}
 	}
 	return {}
 }
 
-// board_touch: a tap on a card selects its cut and moves the playhead to
-// its start.
-board_touch :: proc(a: ^App, t: ui.Touch) {
-	if !gesture_track(a, t) {
-		return
+// key_near_find: the target's key nearest frame, within slop frames.
+key_near_find :: proc(a: ^App, starts: map[core.Id]int, target: core.Id, frame, slop: f64) -> (core.Id, bool) {
+	best, gap := core.Id(0), slop
+	for k in a.project.keys {
+		if d := abs(f64(starts[k.cut] + k.rel) - frame); k.target == target && d <= gap {
+			best, gap = k.id, d
+		}
 	}
-	_, _, dp := pf.size_get(&a.plat)
-	i := board_card_find(a, t.pos, t.size.x, dp)
-	if i < 0 {
-		return
-	}
-	a.ed.sel = {.Cut, a.project.cuts[i].id}
-	a.play.t = f64(core.cut_start_get(&a.project, i))
-	a.ed.dirty = true
+	return best, best != 0
 }
 
-board_card_find :: proc(a: ^App, pos: [2]f32, width, dp: f32) -> int {
-	gap := CARD_GAP_DP * dp
-	cols := max(int((width - gap) / (CARD_MIN_DP * dp + gap)), 1)
-	w := (width - gap * f32(cols + 1)) / f32(cols)
-	h := w * 9 / 16 + 24 * dp
-	col, row := int((pos.x - gap) / (w + gap)), int((pos.y - gap) / (h + gap))
-	i := row * cols + col
-	return i if col < cols && i < len(a.project.cuts) && pos.x >= gap && pos.y >= gap else -1
+// swap_open: a tap on a picture block moves the playhead to where the
+// picture starts and opens the Images sheet (a tap there swaps it).
+swap_open :: proc(a: ^App, layer: core.Id, frame: int) {
+	i, start, ok := core.cut_find(&a.project, frame)
+	if !ok {
+		return
+	}
+	cut, best := a.project.cuts[i].id, -1
+	for s in a.project.swaps {
+		if s.cut == cut && s.layer == layer && s.rel <= frame - start && s.rel > best {
+			best = s.rel
+		}
+	}
+	if best >= 0 {
+		a.play.t = f64(start + best)
+		ui.ui_actions_run(&a.ed.ui, `[{"t":"go","nav":{"type":">>","to":"Images"}}]`)
+	}
 }
 
 layer_under_find :: proc(a: ^App, t: ui.Touch) -> (core.Id, bool) {

@@ -130,7 +130,7 @@ unused_remove :: proc(a: ^App) {
 			store.file_set_aside(full, folder)
 		}
 	}
-	edit_run(a, core.media_delete(items))
+	edit_run(a, core.records_delete(items))
 	ui.ui_actions_run(&a.ed.ui, `[{"t":"go","nav":{"type":"<","to":""}}]`)
 }
 

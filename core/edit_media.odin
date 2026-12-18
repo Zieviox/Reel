@@ -41,9 +41,10 @@ media_unused_list :: proc(p: ^Project, allocator := context.allocator) -> []Medi
 	return out[:]
 }
 
-// media_delete: the library items go (their files stay; the shell moves
-// them out of the live folder first, or the next scan adds them again).
-media_delete :: proc(items: []Media, allocator := context.allocator) -> []Op {
+// records_delete: the records go. Library items: their files stay (the
+// shell moves them out of the live folder first, or the next scan adds
+// them again).
+records_delete :: proc(items: []$T, allocator := context.allocator) -> []Op {
 	ops := make([]Op, len(items), allocator)
 	for m, i in items {
 		ops[i] = Op{kind = .Delete, rec = m}

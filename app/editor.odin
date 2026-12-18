@@ -16,6 +16,7 @@ Sel_Kind :: enum u8 {
 	Cut,
 	Subtitle,
 	Sound,
+	Key, // a key group: one diamond on the Timeline
 }
 
 Selection :: struct {
@@ -34,6 +35,8 @@ Editor :: struct {
 	grab:     Grab,
 	place_at: Place_At,
 	pick:     Pick, // what the open dialog is for
+	board_top:  f32, // the Board scrolled up by this (px)
+	board_base: f32, // board_top when the drag started
 	added:    [dynamic]core.Id, // pictures just added (the Add pictures dialog places them)
 }
 
@@ -81,13 +84,16 @@ View_Data :: struct {
 	sel_keys:  bool `json:"SEL_KEYS"`,
 	sel_sub:   bool `json:"SEL_SUB"`,
 	sel_sound: bool `json:"SEL_SOUND"`,
-	sel_timed: bool `json:"SEL_TIMED"`,
+	sel_pics:  bool `json:"SEL_PICS"`,
+	sel_moves: bool `json:"SEL_MOVES"`,
+	sel_key:   bool `json:"SEL_KEY"`,
 	sel_del:   bool `json:"SEL_DEL"`,
 	cut_wait:  bool `json:"CUT_WAIT"`,
 	sel_name:  string `json:"SEL_NAME"`,
 	key_here:  bool `json:"KEY_HERE"`,
 	media:     []Data_Row `json:"MEDIA"`,
 	layers:    []Data_Row `json:"LAYERS"`,
+	eases:     []Data_Row `json:"EASES"`,
 	missing:   []Data_Row `json:"MISSING"`,
 	add_text:  string `json:"ADD_TEXT"`,
 	unused:    string `json:"UNUSED_TEXT"`,
@@ -107,6 +113,7 @@ editor_data_push :: proc(a: ^App) {
 		redo     = len(a.history.redo) > 0,
 		media    = media_rows_build(a),
 		layers   = layer_rows_build(a),
+		eases    = ease_rows_build(a),
 		missing  = missing_rows_build(a),
 		key_here = key_here_get(a),
 		add_text = added_text_get(a),
@@ -128,7 +135,9 @@ selection_data_set :: proc(a: ^App, d: ^View_Data) {
 	d.sel_keys = s.kind == .Camera || s.kind == .Layer
 	d.sel_sub = s.kind == .Subtitle
 	d.sel_sound = s.kind == .Sound
-	d.sel_timed = d.sel_sub || d.sel_sound
+	d.sel_key = s.kind == .Key
+	d.sel_pics = d.sel_none || d.sel_keys
+	d.sel_moves = d.sel_cut || d.sel_sub || d.sel_sound || d.sel_key
 	d.sel_del = !d.sel_none && !d.sel_cam
 	if i := core.cut_index_find(&a.project, s.id); s.kind == .Cut && i >= 0 {
 		d.cut_wait = a.project.cuts[i].wait
@@ -140,6 +149,8 @@ selection_data_set :: proc(a: ^App, d: ^View_Data) {
 		d.sel_name = "Subtitle"
 	case .Sound:
 		d.sel_name = "Sound"
+	case .Key:
+		d.sel_name = "Key"
 	}
 }
 
@@ -184,4 +195,31 @@ missing_rows_build :: proc(a: ^App) -> []Data_Row {
 		}
 	}
 	return rows[:]
+}
+
+// EASE_NAMES: the ease presets in plain words (M3 motion: standard and
+// emphasized easing).
+EASE_NAMES := [core.Ease]string {
+	.Ease_In_Out      = "Smooth",
+	.Linear           = "Even speed",
+	.Hold             = "Hold, then jump",
+	.Ease_In          = "Slow start",
+	.Ease_Out         = "Slow end",
+	.Standard         = "Standard",
+	.Standard_Accel   = "Standard, speed up",
+	.Standard_Decel   = "Standard, slow down",
+	.Emphasized_Accel = "Strong, speed up",
+	.Emphasized_Decel = "Strong, slow down",
+}
+
+ease_rows_build :: proc(a: ^App) -> []Data_Row {
+	group := core.key_group_list(&a.project, a.ed.sel.id, context.temp_allocator)
+	if a.ed.sel.kind != .Key || len(group) == 0 {
+		return nil
+	}
+	rows := make([]Data_Row, len(core.Ease), context.temp_allocator)
+	for e in core.Ease {
+		rows[int(e)] = {name = EASE_NAMES[e], lit = group[0].ease == e}
+	}
+	return rows
 }

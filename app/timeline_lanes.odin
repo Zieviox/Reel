@@ -82,14 +82,21 @@ keys_draw :: proc(a: ^App, s: Span, r: pf.Rect, target: core.Id, dp: f32) {
 	starts := core.cut_starts_build(&a.project, context.temp_allocator)
 	col := ui.ui_colour_get(&a.ed.ui, "primary")
 	cy := r.y + r.h / 2 + 4 * dp
+	picked := core.key_group_list(&a.project, a.ed.sel.id, context.temp_allocator) if a.ed.sel.kind == .Key else nil
 	for k in a.project.keys {
 		if k.target != target {
 			continue
 		}
 		x := span_x(s, f64(starts[k.cut] + k.rel))
-		d := 5 * dp
-		pf.shape_fill(&a.plat, {{x, cy - d}, {x + d, cy}, {x, cy + d}, {x - d, cy}}, col)
+		if len(picked) > 0 && picked[0].target == k.target && picked[0].cut == k.cut && picked[0].rel == k.rel {
+			diamond_fill(a, x, cy, 9 * dp, ui.ui_colour_get(&a.ed.ui, "on-surface"))
+		}
+		diamond_fill(a, x, cy, 5 * dp, col)
 	}
+}
+
+diamond_fill :: proc(a: ^App, x, y, d: f32, colour: pf.Color) {
+	pf.shape_fill(&a.plat, {{x, y - d}, {x + d, y}, {x, y + d}, {x - d, y}}, colour)
 }
 
 subtitles_draw :: proc(a: ^App, s: Span, r: pf.Rect, dp: f32) {

@@ -6,7 +6,7 @@
 ## ⏮ @clip_prev | ◂ @frame_prev | ▷ @play -- hd@PLAYING | ⏸ @pause -- hd@PLAYING- | ▸ @frame_next | ⏭ @clip_next | − @zoom_out -- hd@BOARD | + @zoom_in -- hd@BOARD
 ## Timeline ~timeline -- hd@BOARD
 ## Board ~board -- hd@BOARD-
-## + @cut_add -- hd@SEL_NONE- | 🖼 >> Images -- hd@SEL_CUT | 💬 >> Subtitle -- hd@SEL_NONE- | ♪ @sound_add -- hd@SEL_NONE- | @SEL_NAME T -- hd@SEL_NAME- | ✎ >> Subtitle -- hd@SEL_SUB- | ← @nudge_back -- hd@SEL_TIMED- | → @nudge_on -- hd@SEL_TIMED- | Click x @CUT_WAIT @wait_toggle -- hd@SEL_CUT- | ↑ @layer_up -- hd@SEL_LAYER- | ↓ @layer_down -- hd@SEL_LAYER- | ✥ >> Place -- hd@SEL_KEYS- | ◆ @key_toggle -- hd@SEL_KEYS- ht@KEY_HERE | 🗑 @delete -- hd@SEL_DEL- | ✕ @select_clear -- hd@SEL_NONE
+## + @cut_add -- hd@SEL_NONE- | 🖼 >> Images -- hd@SEL_PICS- | 💬 >> Subtitle -- hd@SEL_NONE- | ♪ @sound_add -- hd@SEL_NONE- | @SEL_NAME T -- hd@SEL_NAME- | ✎ >> Subtitle -- hd@SEL_SUB- | Ease >> Ease -- hd@SEL_KEY- | ← @nudge_back -- hd@SEL_MOVES- | → @nudge_on -- hd@SEL_MOVES- | Click x @CUT_WAIT @wait_toggle -- hd@SEL_CUT- | ↑ @layer_up -- hd@SEL_LAYER- | ↓ @layer_down -- hd@SEL_LAYER- | ✥ >> Place -- hd@SEL_KEYS- | ◆ @key_toggle -- hd@SEL_KEYS- ht@KEY_HERE | 🗑 @delete -- hd@SEL_DEL- | ✕ @select_clear -- hd@SEL_NONE
 
 # Images -- d
 ## Add pictures @media_add -- i@./image
@@ -26,6 +26,10 @@
 ## Words t :: @SUB_TEXT
 ## Speaker t :: @SUB_WHO
 ## Done @subtitle_done
+
+# Ease -- d
+## @EASES L
+### @NAME @ease_set -- ht@LIT
 
 # Place -- d
 ## Name t :: @PL_NAME -- hd@SEL_LAYER-

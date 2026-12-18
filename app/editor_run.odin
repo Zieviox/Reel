@@ -85,6 +85,18 @@ tool_run :: proc(a: ^App, c: ui.Command) {
 		key_toggle_run(a, cur)
 	case "delete":
 		delete_run(a)
+	case:
+		pick_run(a, c, cur)
+	}
+}
+
+// pick_run: the commands of list rows (sheets) and the time nudges.
+pick_run :: proc(a: ^App, c: ui.Command, cur: Cursor) {
+	switch c.fn {
+	case "ease_set":
+		if e := at_index(c.at); e >= 0 && e < len(core.Ease) {
+			edit_run(a, core.key_ease_set(&a.project, a.ed.sel.id, core.Ease(e)))
+		}
 	case "nudge_back", "nudge_on":
 		nudge_run(a, -1 if c.fn == "nudge_back" else 1)
 	case "swap":
@@ -203,14 +215,23 @@ delete_run :: proc(a: ^App) {
 		if i := core.table_index_find(p.sounds[:], id); i >= 0 {
 			edit_run(a, core.record_delete(p.sounds[i]))
 		}
+	case .Key:
+		edit_run(a, core.records_delete(core.key_group_list(p, id, context.temp_allocator)))
 	}
 	a.ed.sel = {}
 }
 
-// nudge_run: the selected subtitle or sound one frame earlier or later.
+// nudge_run: the selected subtitle, sound or key one frame earlier or
+// later; a cut one place.
 nudge_run :: proc(a: ^App, by: int) {
 	p := &a.project
 	#partial switch a.ed.sel.kind {
+	case .Key:
+		edit_run(a, core.key_group_move(p, a.ed.sel.id, by))
+	case .Cut:
+		if i := core.cut_index_find(p, a.ed.sel.id); i >= 0 && i + by >= 0 && i + by < len(p.cuts) {
+			edit_run(a, core.cut_move(p, i, i + by))
+		}
 	case .Subtitle:
 		if i := core.table_index_find(p.subtitles[:], a.ed.sel.id); i >= 0 {
 			s := p.subtitles[i]

@@ -106,6 +106,7 @@ timeline_draw :: proc(a: ^App, box: pf.Rect) {
 		lane_draw(a, s, l, dp)
 	}
 	cut_lines_draw(a, s)
+	cut_outline_draw(a, s, dp)
 	playhead_draw(a, s, dp)
 }
 
@@ -193,4 +194,24 @@ playhead_draw :: proc(a: ^App, s: Span, dp: f32) {
 	pill := pf.Rect{x - w / 2 - pad, s.box.y + 2 * dp, w + 2 * pad, h + 2 * dp}
 	pf.rect_fill(&a.plat, pill, col)
 	tx.text_draw(&a.text, .Medium, px, text, pill.x + pad, pill.y + dp, ui.ui_colour_get(&a.ed.ui, "on-primary"))
+}
+
+// cut_outline_draw: the selected cut, outlined 2 dp in primary over all
+// lanes (M3 selected state).
+cut_outline_draw :: proc(a: ^App, s: Span, dp: f32) {
+	i := core.cut_index_find(&a.project, a.ed.sel.id)
+	if a.ed.sel.kind != .Cut || i < 0 {
+		return
+	}
+	start := core.cut_start_get(&a.project, i)
+	x0, x1 := span_x(s, f64(start)), span_x(s, f64(start + a.project.cuts[i].length))
+	r := pf.Rect{x0, s.box.y, x1 - x0, s.box.h}
+	outline_draw(a, r, 2 * dp, ui.ui_colour_get(&a.ed.ui, "primary"))
+}
+
+outline_draw :: proc(a: ^App, r: pf.Rect, w: f32, colour: pf.Color) {
+	pf.rect_fill(&a.plat, {r.x, r.y, r.w, w}, colour)
+	pf.rect_fill(&a.plat, {r.x, r.y + r.h - w, r.w, w}, colour)
+	pf.rect_fill(&a.plat, {r.x, r.y, w, r.h}, colour)
+	pf.rect_fill(&a.plat, {r.x + r.w - w, r.y, w, r.h}, colour)
 }
