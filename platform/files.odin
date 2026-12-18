@@ -77,3 +77,19 @@ file_copy :: proc(from, to: string) -> bool {
 	data, ok := file_load(from, context.temp_allocator)
 	return ok && os.write_entire_file(to, data) == nil
 }
+
+// pref_path_get: a folder only Reel writes (Android: the app's own
+// storage), ending in a separator.
+pref_path_get :: proc(allocator := context.allocator) -> string {
+	p := sdl.GetPrefPath("Reel", "Reel")
+	if p == nil {
+		return ""
+	}
+	defer sdl.free(rawptr(p))
+	return strings.clone_from_cstring(cstring(p), allocator)
+}
+
+// url_open opens an address (a file:// folder shows in the file manager).
+url_open :: proc(url: string) -> bool {
+	return sdl.OpenURL(strings.clone_to_cstring(url, context.temp_allocator))
+}

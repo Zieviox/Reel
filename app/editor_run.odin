@@ -51,6 +51,10 @@ command_run :: proc(a: ^App, c: ui.Command) {
 		preview_start(a)
 	case "tuck":
 		tuck_start(a)
+	case "export_pack":
+		export_pack_run(a)
+	case "export_folder":
+		export_folder_open(a)
 	case "play", "pause":
 		a.play.playing, a.play.auto = c.fn == "play", true
 	case "clip_prev", "clip_next":

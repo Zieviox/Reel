@@ -35,6 +35,8 @@ Editor :: struct {
 	grab:     Grab,
 	place_at: Place_At,
 	pick:     Pick, // what the open dialog is for
+	export_note: string, // the Export sheet's last result (heap)
+	exported:    bool, // a file is in the export folder
 	board_top:  f32, // the Board scrolled up by this (px)
 	board_base: f32, // board_top when the drag started
 	added:    [dynamic]core.Id, // pictures just added (the Add pictures dialog places them)
@@ -97,6 +99,9 @@ View_Data :: struct {
 	missing:   []Data_Row `json:"MISSING"`,
 	add_text:  string `json:"ADD_TEXT"`,
 	unused:    string `json:"UNUSED_TEXT"`,
+	export:    string `json:"EXPORT_TEXT"`,
+	exported:  bool `json:"EXPORTED"`,
+	video_off: bool `json:"VIDEO_OFF"`,
 }
 
 // editor_data_push gives the layout the project's state, when it changed.
@@ -118,6 +123,9 @@ editor_data_push :: proc(a: ^App) {
 		key_here = key_here_get(a),
 		add_text = added_text_get(a),
 		unused   = unused_text_get(a),
+		export   = a.ed.export_note,
+		exported = a.ed.exported,
+		video_off = true,
 	}
 	selection_data_set(a, &d)
 	out, err := json.marshal(d, allocator = context.temp_allocator)

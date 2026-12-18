@@ -40,8 +40,15 @@
 ## Roll t :: @PL_ROLL
 ## Done @place_done
 
+# Export -- d
+## Video @export_video -- i@./movie of@VIDEO_OFF
+## Playable pack @export_pack -- i@./files
+## @EXPORT_TEXT T -- hd@EXPORT_TEXT-
+## Open the export folder @export_folder -- i@./folder hd@EXPORTED-
+
 # Menu -- ds
 ## Tuck the editor away @tuck -- i@./movie
+## Export >> Export -- i@./files
 ## Layers >> Layers -- i@./layers
 ## Add music @music_add -- i@./music
 ## Missing files >> Missing -- i@./file hd@MISSING-

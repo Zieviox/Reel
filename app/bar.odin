@@ -20,7 +20,9 @@ bar_draw :: proc(a: ^App, l: Layout, dp: f32) {
 		circle_fill(a, l.auto.x + l.auto.w / 2, l.auto.y + l.auto.h / 2, 20 * dp, PRIMARY)
 	}
 	icon_draw(a, ICON_AUTO, l.auto, dp, a.play.auto ? ON_PRIMARY : ON_SURFACE)
-	icon_draw(a, ICON_BACK, l.back, dp, ON_SURFACE)
+	if !a.player {
+		icon_draw(a, ICON_BACK, l.back, dp, ON_SURFACE)
+	}
 }
 
 // track_draw follows the M3 slider: 16 dp track, 4 x 44 dp handle.

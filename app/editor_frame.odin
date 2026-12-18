@@ -55,6 +55,9 @@ editor_frame :: proc(a: ^App, dt: f32) {
 
 // editor_return: back from Preview to the editor, at the same frame.
 editor_return :: proc(a: ^App) {
+	if a.player {
+		return
+	}
 	a.ed.on, a.ed.dirty = true, true
 	a.play.playing, a.play.waiting = false, false
 }

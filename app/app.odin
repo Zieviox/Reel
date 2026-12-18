@@ -42,6 +42,7 @@ App :: struct {
 	error:    store.Error,
 	warnings: []store.Warning, // text file lines Reel kept without understanding
 	running:  bool,
+	player:   bool, // player only: a .reelpack (no editor)
 	ed:       Editor,
 }
 
@@ -95,6 +96,7 @@ app_close :: proc(a: ^App) {
 	}
 	delete(a.events)
 	delete(a.ed.added)
+	delete(a.ed.export_note)
 	ui.ui_close(&a.ed.ui)
 	core.history_delete(&a.history)
 	core.project_delete(&a.project)
