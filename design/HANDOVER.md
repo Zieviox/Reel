@@ -213,6 +213,10 @@ Each item below cost time once. Read them before you change the code they name.
 | Fonts | SDL_ttf has no letter spacing: words are up to 6 dp narrower than the DOM wrapper's (M3 tracking). | Known difference, not a bug. |
 | Fonts | Reel's icon subset has no ligatures. | The app maps names to characters with `icons.codepoints`. The browser check needs the full font (`ICONS_FONT`). |
 | Network | The session blocks some hosts (for example `bbc.github.io`, `backlothelp.netflix.com`, `support.apple.com`, `helpx.adobe.com`). | Use another official source or ask Gtex to allow the host. |
+| Android entry | Odin's SDL3 bindings declare `SDL_main`, so an Odin export with that name does not compile. | Reel's entry is `reel_main`; `ReelActivity.getMainFunction` names it. |
+| Android object | Without `-o:speed`, `odin build -build-mode:object` writes one `.o` file per package. | `tools/android_build.sh` builds with `-o:speed` (one object). |
+| Android link | `libmain.so` needs Clay's C code and stb_vorbis; `-shared` allows missing names by default. | The script links `clay/linux-arm64/clay.a` (freestanding, works on Android) and `stb_vorbis.c`, with `--no-undefined`. |
+| Gradle | Maven Central can answer 429 (too many requests). | Run the build again after a minute. |
 | Layout | Stage and Timeline split the free height equally on every window size. | See T5 step 7. The PC layout with side panels (UX plan 4c) is not built. |
 
 Never run on a real screen: the editor, typing, the screen keyboard, the file paths on Android, the speed of the GPU renderer. Say so in every report until it is tested.
