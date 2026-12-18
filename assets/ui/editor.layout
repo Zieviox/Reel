@@ -1,12 +1,12 @@
 // Reel editor, phone first (design/0-ux-plan.md, sections 2-10).
 // Stage on top, Timeline or Board under it, the selection's actions at the
 // bottom. Everything else is a sheet over this screen.
-# Reel -- hd | @TITLE T | ↶ @undo -- of@UNDO- | ↷ @redo -- of@REDO- | ▷ @preview | ⋯ >> Menu
+# Reel -- hd | @TITLE T | ↶ @undo -- of@UNDO- | ↷ @redo -- of@REDO- | ▦ @board_show -- hd@BOARD | ▤ @timeline_show -- hd@BOARD- | ▷ @preview | ⋯ >> Menu
 ## Stage ~stage
-## ⏮ @clip_prev | ◂ @frame_prev | ▷ @play -- hd@PLAYING | ⏸ @pause -- hd@PLAYING- | ▸ @frame_next | ⏭ @clip_next | ▦ @board_show -- hd@BOARD | ▤ @timeline_show -- hd@BOARD-
+## ⏮ @clip_prev | ◂ @frame_prev | ▷ @play -- hd@PLAYING | ⏸ @pause -- hd@PLAYING- | ▸ @frame_next | ⏭ @clip_next | − @zoom_out -- hd@BOARD | + @zoom_in -- hd@BOARD
 ## Timeline ~timeline -- hd@BOARD
 ## Board ~board -- hd@BOARD-
-## + @cut_add -- hd@SEL_NONE- | 🖼 >> Images -- hd@SEL_CUT | 💬 >> Subtitle -- hd@SEL_NONE- | ♪ @sound_add -- hd@SEL_NONE- | @SEL_NAME T -- hd@SEL_NONE | ✎ >> Subtitle -- hd@SEL_SUB- | Click x @CUT_WAIT @wait_toggle -- hd@SEL_CUT- | ↑ @layer_up -- hd@SEL_LAYER- | ↓ @layer_down -- hd@SEL_LAYER- | ◆ @key_toggle -- hd@SEL_KEYS- ht@KEY_HERE | 🗑 @delete -- hd@SEL_NONE | ✕ @select_clear -- hd@SEL_NONE
+## + @cut_add -- hd@SEL_NONE- | 🖼 >> Images -- hd@SEL_CUT | 💬 >> Subtitle -- hd@SEL_NONE- | ♪ @sound_add -- hd@SEL_NONE- | @SEL_NAME T -- hd@SEL_NAME- | ✎ >> Subtitle -- hd@SEL_SUB- | ← @nudge_back -- hd@SEL_TIMED- | → @nudge_on -- hd@SEL_TIMED- | Click x @CUT_WAIT @wait_toggle -- hd@SEL_CUT- | ↑ @layer_up -- hd@SEL_LAYER- | ↓ @layer_down -- hd@SEL_LAYER- | ✥ >> Place -- hd@SEL_KEYS- | ◆ @key_toggle -- hd@SEL_KEYS- ht@KEY_HERE | 🗑 @delete -- hd@SEL_DEL- | ✕ @select_clear -- hd@SEL_NONE
 
 # Images -- d
 ## Add images @media_add -- i@./image
@@ -19,9 +19,19 @@
 ## Speaker t :: @SUB_WHO
 ## Done @subtitle_done
 
+# Place -- d
+## Name t :: @PL_NAME -- hd@SEL_LAYER-
+## X t :: @PL_X
+## Y t :: @PL_Y
+## Zoom t :: @PL_SIZE -- hd@SEL_CAM-
+## Scale t :: @PL_SIZE -- hd@SEL_LAYER-
+## Roll t :: @PL_ROLL
+## Done @place_done
+
 # Menu -- ds
 ## Layers >> Layers -- i@./layers
 ## Missing files >> Missing -- i@./file hd@MISSING-
+## Fit the timeline @zoom_fit -- hd@BOARD
 ## Dark x :: @DARK
 
 # Layers -- d

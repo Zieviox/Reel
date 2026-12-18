@@ -61,3 +61,6 @@ stop
 grid_view
 view_timeline
 movie
+open_with
+remove
+arrow_forward

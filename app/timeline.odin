@@ -38,6 +38,23 @@ LANE_DP := [Lane_Kind]f32 {
 Timeline_View :: struct {
 	frame_dp: f32, // zoom: dp per frame
 	top:      f32, // lanes scrolled up by this (px)
+	width:    f32, // px, as last drawn (for Fit)
+	drag:     Timeline_Drag,
+	base:     Timeline_Base, // the values when the drag (re)started
+	handle:   [2]int, // clip handle drag: the clip's first cut, the cut it ends on now (-1: not moved)
+}
+
+Timeline_Drag :: enum u8 {
+	None, // not decided yet: the first move decides
+	Scrub,
+	Scroll,
+	Zoom,
+	Handle,
+}
+
+Timeline_Base :: struct {
+	frame_dp, top: f32,
+	t:             f64,
 }
 
 timeline_view_create :: proc() -> Timeline_View {
@@ -82,6 +99,7 @@ timeline_draw :: proc(a: ^App, box: pf.Rect) {
 	_, _, dp := pf.size_get(&a.plat)
 	u := &a.ed.ui
 	s := Span{box, box.w / 2, a.play.t, a.ed.view.frame_dp * dp}
+	a.ed.view.width = box.w
 	pf.rect_fill(&a.plat, box, ui.ui_colour_get(u, "surface"))
 	lanes := lanes_build(&a.project, dp, a.ed.view.top)
 	#reverse for l in lanes { // the ruler last: over the lanes

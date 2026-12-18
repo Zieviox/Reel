@@ -22,6 +22,8 @@ custom_draw :: proc(data: rawptr, c: ui.Custom) {
 	case "stage":
 		pf.rect_fill(&a.plat, c.box, BACK)
 		stage_draw(a, c.box)
+		pf.clip_set(&a.plat, box)
+		stage_chip_draw(a, c.box)
 	case "timeline":
 		timeline_draw(a, c.box)
 	case "board":

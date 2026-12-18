@@ -166,3 +166,28 @@ layer_place_set :: proc(p: ^Project, id: Id, x, y, scale, rot: f32, allocator :=
 	l.x, l.y, l.scale, l.rot = x, y, max(scale, 0.01), rot
 	return slice_build(set_op_build(l), allocator)
 }
+
+// camera_set: camera keys at rel for all four props (a gesture moves
+// them together, so one undo step takes them all back).
+camera_set :: proc(p: ^Project, cut: Id, rel: int, cam: Camera, allocator := context.allocator) -> []Op {
+	values := [4]f32{cam.x, cam.y, cam.zoom, cam.rot}
+	props := CAMERA_PROPS
+	ops := make([]Op, len(props), allocator)
+	ids := p.next_id
+	for prop, i in props {
+		if k := key_at_find(p, {cut, CAMERA, prop}, rel); k >= 0 {
+			key := p.keys[k]
+			key.value = values[i]
+			ops[i] = set_op_build(key)
+			continue
+		}
+		key := Key{id = id_create(&ids), cut = cut, target = CAMERA, prop = prop, rel = rel, value = values[i], ease = .Ease_In_Out}
+		ops[i] = set_op_build(key)
+	}
+	return ops
+}
+
+// record_set: one record as given (the shell changed a copy).
+record_set :: proc(rec: Record, allocator := context.allocator) -> []Op {
+	return slice_build(set_op_build(rec), allocator)
+}

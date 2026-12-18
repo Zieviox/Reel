@@ -40,6 +40,7 @@ editor_key_apply :: proc(a: ^App, e: pf.Event) {
 editor_frame :: proc(a: ^App, dt: f32) {
 	commands_run(a)
 	touches_apply(a)
+	place_fields_refresh(a)
 	editor_data_push(a)
 	w, h, dp := pf.size_get(&a.plat)
 	a.ed.ui.dark = ui.ui_bool_get(&a.ed.ui, "DARK")

@@ -37,6 +37,18 @@ clips_draw :: proc(a: ^App, s: Span, r: pf.Rect, dp: f32) {
 			pf.rect_fill(&a.plat, {x1 - 4 * dp, box.y, 4 * dp, box.h}, ui.ui_colour_get(&a.ed.ui, "primary"))
 		}
 	}
+	handle_draw(a, s, r, dp)
+}
+
+// handle_draw: while a clip's end is dragged, where it lands.
+handle_draw :: proc(a: ^App, s: Span, r: pf.Rect, dp: f32) {
+	v := a.ed.view
+	if v.drag != .Handle || v.handle[1] < 0 {
+		return
+	}
+	end := core.cut_start_get(&a.project, v.handle[1]) + a.project.cuts[v.handle[1]].length
+	x := span_x(s, f64(end))
+	pf.rect_fill(&a.plat, {x - 2 * dp, r.y, 4 * dp, r.h}, ui.ui_colour_get(&a.ed.ui, "primary"))
 }
 
 // swaps_draw: each swap as a block until the next swap of the layer or the

@@ -81,9 +81,15 @@ split_render :: proc(n: ^Node, cx: Cx) -> Value {
 		cx2 := cx
 		cx2.part = i
 		node := render(p, cx2)
+		if node_gone(node) {
+			continue // a hidden part takes no room (no gap either)
+		}
 		grow_set(&cell, node)
 		obj_set(&cell, "node", node)
 		append(&cells, cell)
+	}
+	if len(cells) == 0 {
+		return obj("t", "gone", "k", strings.concatenate({key_build(n, cx), "|gone"}))
 	}
 	return obj("t", "split", "k", strings.concatenate({key_build(n, cx), "|split"}), "cells", cells)
 }
@@ -184,4 +190,13 @@ expand_motion_add :: proc(c: Obj) -> Obj {
 	}
 	obj_set(&out, "motion", m)
 	return out
+}
+
+node_gone :: proc(v: Value) -> bool {
+	o, ok := v.(Obj)
+	if !ok {
+		return false
+	}
+	t, _ := obj_get(o, "t")
+	return value_string(t) == "gone"
 }

@@ -107,6 +107,13 @@ ICONS := [][2]string {
 	{"🖼", "image"},
 	{"💬", "subtitles"},
 	{"♪", "music_note"},
+	{"✥", "open_with"},
+	{"−", "remove"},
+	{"⇄", "swap_horiz"},
+	{"⛶", "fit_screen"},
+	{"←", "arrow_back"},
+	{"→", "arrow_forward"},
+	{"⇪", "ios_share"},
 }
 
 mod_known :: proc(id: string) -> bool {

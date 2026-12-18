@@ -57,6 +57,10 @@ command_run :: proc(a: ^App, c: ui.Command) {
 		frame_step(a, -1 if c.fn == "frame_prev" else 1)
 	case "board_show", "timeline_show":
 		a.ed.board = c.fn == "board_show"
+	case "zoom_in", "zoom_out", "zoom_fit":
+		zoom_run(a, c.fn)
+	case "select_clear":
+		a.ed.sel = {}
 	case:
 		tool_run(a, c)
 	}
@@ -69,6 +73,8 @@ tool_run :: proc(a: ^App, c: ui.Command) {
 		edit_run(a, core.cut_add(&a.project, int(a.play.t)))
 	case "subtitle_done":
 		subtitle_run(a, cur)
+	case "place_done":
+		place_run(a)
 	case "wait_toggle":
 		wait_toggle_run(a)
 	case "layer_up", "layer_down":
@@ -79,8 +85,8 @@ tool_run :: proc(a: ^App, c: ui.Command) {
 		key_toggle_run(a, cur)
 	case "delete":
 		delete_run(a)
-	case "select_clear":
-		a.ed.sel = {}
+	case "nudge_back", "nudge_on":
+		nudge_run(a, -1 if c.fn == "nudge_back" else 1)
 	case "swap":
 		swap_run(a, cur, c.at)
 	case "layer_select":
@@ -197,4 +203,24 @@ delete_run :: proc(a: ^App) {
 		}
 	}
 	a.ed.sel = {}
+}
+
+// nudge_run: the selected subtitle or sound one frame earlier or later.
+nudge_run :: proc(a: ^App, by: int) {
+	p := &a.project
+	#partial switch a.ed.sel.kind {
+	case .Subtitle:
+		if i := core.table_index_find(p.subtitles[:], a.ed.sel.id); i >= 0 {
+			s := p.subtitles[i]
+			step := max(by, -s.rel_in)
+			s.rel_in, s.rel_out = s.rel_in + step, s.rel_out + step
+			edit_run(a, core.record_set(s))
+		}
+	case .Sound:
+		if i := core.table_index_find(p.sounds[:], a.ed.sel.id); i >= 0 {
+			s := p.sounds[i]
+			s.rel = max(s.rel + by, 0)
+			edit_run(a, core.record_set(s))
+		}
+	}
 }

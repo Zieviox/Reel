@@ -46,6 +46,11 @@ events_poll :: proc(p: ^Platform, out: ^[dynamic]Event) {
 	e: sdl.Event
 	for sdl.PollEvent(&e) {
 		ev := event_from_sdl(p, e)
+		if ev.kind != .Key {
+			mods := sdl.GetModState()
+			ev.shift = .LSHIFT in mods || .RSHIFT in mods
+			ev.ctrl = .LCTRL in mods || .RCTRL in mods
+		}
 		if ev.kind != .None {
 			append(out, ev)
 		}

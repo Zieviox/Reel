@@ -29,12 +29,14 @@ Editor :: struct {
 	sel:   Selection,
 	board: bool, // the Board shows instead of the Timeline
 	dirty: bool, // the layout's data needs a rebuild
-	view:    Timeline_View,
-	gesture: Gesture,
+	view:     Timeline_View,
+	gesture:  Gesture,
+	grab:     Grab,
+	place_at: Place_At,
 }
 
 // UI_KEEP: the layout's own data (what the person types or sets there).
-UI_KEEP := []string{"SUB_TEXT", "SUB_WHO", "DARK"}
+UI_KEEP := []string{"SUB_TEXT", "SUB_WHO", "DARK", "PL_NAME", "PL_X", "PL_Y", "PL_SIZE", "PL_ROLL"}
 CUSTOMS := []string{"stage", "timeline", "board"}
 
 editor_open :: proc(a: ^App, fonts: string) -> bool {
@@ -71,10 +73,13 @@ View_Data :: struct {
 	redo:      bool `json:"REDO"`,
 	sel_none:  bool `json:"SEL_NONE"`,
 	sel_layer: bool `json:"SEL_LAYER"`,
+	sel_cam:   bool `json:"SEL_CAM"`,
 	sel_cut:   bool `json:"SEL_CUT"`,
 	sel_keys:  bool `json:"SEL_KEYS"`,
 	sel_sub:   bool `json:"SEL_SUB"`,
 	sel_sound: bool `json:"SEL_SOUND"`,
+	sel_timed: bool `json:"SEL_TIMED"`,
+	sel_del:   bool `json:"SEL_DEL"`,
 	cut_wait:  bool `json:"CUT_WAIT"`,
 	sel_name:  string `json:"SEL_NAME"`,
 	key_here:  bool `json:"KEY_HERE"`,
@@ -111,19 +116,17 @@ selection_data_set :: proc(a: ^App, d: ^View_Data) {
 	s := a.ed.sel
 	d.sel_none = s.kind == .None
 	d.sel_layer = s.kind == .Layer
+	d.sel_cam = s.kind == .Camera
 	d.sel_cut = s.kind == .Cut
 	d.sel_keys = s.kind == .Camera || s.kind == .Layer
 	d.sel_sub = s.kind == .Subtitle
 	d.sel_sound = s.kind == .Sound
+	d.sel_timed = d.sel_sub || d.sel_sound
+	d.sel_del = !d.sel_none && !d.sel_cam
 	if i := core.cut_index_find(&a.project, s.id); s.kind == .Cut && i >= 0 {
 		d.cut_wait = a.project.cuts[i].wait
 	}
-	switch s.kind {
-	case .None:
-	case .Camera:
-		d.sel_name = "Camera"
-	case .Layer:
-		d.sel_name = layer_name_get(a, s.id)
+	#partial switch s.kind { // camera and layer: the Stage chip names them
 	case .Cut:
 		d.sel_name = "Cut"
 	case .Subtitle:

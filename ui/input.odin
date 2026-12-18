@@ -12,6 +12,7 @@ Touch :: struct {
 	pos, size: [2]f32,
 	wheel:     f32,
 	ctrl:      bool,
+	shift:     bool,
 }
 
 // Press: the pointer the UI follows (the first one down) and the custom
@@ -70,7 +71,7 @@ touch_add :: proc(u: ^Ui, e: pf.Event) {
 		return
 	}
 	pos := [2]f32{e.x - p.box[0], e.y - p.box[1]}
-	append(&u.touches, Touch{p.name, p.key, e.kind, e.pointer, pos, {p.box[2], p.box[3]}, 0, e.ctrl})
+	append(&u.touches, Touch{p.name, p.key, e.kind, e.pointer, pos, {p.box[2], p.box[3]}, 0, e.ctrl, e.shift})
 }
 
 // wheel_apply: over a custom element the wheel is the app's; else it
@@ -82,7 +83,7 @@ wheel_apply :: proc(u: ^Ui, e: pf.Event) {
 		return
 	}
 	pos := [2]f32{e.x - box[0], e.y - box[1]}
-	append(&u.touches, Touch{name, key, .Wheel, e.pointer, pos, {box[2], box[3]}, e.wheel, e.ctrl})
+	append(&u.touches, Touch{name, key, .Wheel, e.pointer, pos, {box[2], box[3]}, e.wheel, e.ctrl, e.shift})
 }
 
 // key_apply: while a field has the focus, keys edit it.

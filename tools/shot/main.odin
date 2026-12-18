@@ -1,7 +1,9 @@
 // Shot: draws Reel headless (no screen) at given frames and saves TGA files.
 // Run: odin run tools/shot -- <project folder> <out folder> <w> <h> <frame>...
 // A frame can name a subtitle look first: box:100, movie:100, bar:100;
-// or edit:100 (the editor with the Timeline) or board:100 (with the Board).
+// or edit:100 (the editor with the Timeline) or board:100 (with the Board);
+// cam:100 and layer:100 = the editor with the camera or the top layer
+// selected.
 // SHOT_DP=2 draws at 2 px per dp (a phone).
 // Used to check the look without a device; measures draw time too.
 package shot
@@ -37,7 +39,7 @@ shot_draw :: proc(a: ^app.App, arg: string, i: int, dir: string) {
 	}
 	f, _ := strconv.parse_f64(frame)
 	a.play.t = f
-	a.play.waiting = i % 2 == 1 && !strings.contains(arg, "edit") && !strings.contains(arg, "board")
+	a.play.waiting = i % 2 == 1 && !strings.contains(arg, "edit") && !strings.contains(arg, "board") && !strings.contains(arg, ":")
 	start := time.tick_now()
 	editor_draw(a, arg)
 	ms := time.duration_milliseconds(time.tick_since(start))
@@ -49,8 +51,15 @@ shot_draw :: proc(a: ^app.App, arg: string, i: int, dir: string) {
 // editor_draw: "edit:" and "board:" draw the editor (twice: the second
 // frame has the layout's scroll sizes); else the player.
 editor_draw :: proc(a: ^app.App, arg: string) {
-	a.ed.on = strings.has_prefix(arg, "edit:") || strings.has_prefix(arg, "board:")
-	a.ed.board = strings.has_prefix(arg, "board:")
+	look, _, _ := strings.partition(arg, ":")
+	a.ed.on = look == "edit" || look == "board" || look == "cam" || look == "layer"
+	a.ed.board = look == "board"
+	a.ed.sel = {}
+	if look == "cam" {
+		a.ed.sel = {.Camera, 0}
+	} else if n := len(a.project.layers); look == "layer" && n > 0 {
+		a.ed.sel = {.Layer, a.project.layers[n - 1].id}
+	}
 	if !a.ed.on {
 		app.screen_draw(a)
 		return

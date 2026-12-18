@@ -17,6 +17,7 @@ Gesture :: struct {
 	t:       f64, // the playhead at the press
 	moved:   bool,
 	pointer: u64,
+	down:    bool,
 }
 
 gesture_track :: proc(a: ^App, t: ui.Touch) -> (tap: bool) {
@@ -24,42 +25,29 @@ gesture_track :: proc(a: ^App, t: ui.Touch) -> (tap: bool) {
 	_, _, dp := pf.size_get(&a.plat)
 	#partial switch t.kind {
 	case .Pointer_Down:
-		g^ = {t.pos, t.pos, a.play.t, false, t.pointer}
+		if g.down && t.pointer != g.pointer {
+			g.moved = true // a second finger: a gesture, never a tap
+			return false
+		}
+		g^ = {t.pos, t.pos, a.play.t, false, t.pointer, true}
 	case .Pointer_Move:
-		g.moved ||= math.hypot(t.pos.x - g.start.x, t.pos.y - g.start.y) > SLOP_DP * dp
+		if t.pointer == g.pointer {
+			g.moved ||= math.hypot(t.pos.x - g.start.x, t.pos.y - g.start.y) > SLOP_DP * dp
+		}
 	case .Pointer_Up:
+		if t.pointer != g.pointer {
+			return false
+		}
+		g.down = false
 		return !g.moved
 	}
 	return false
 }
 
-// timeline_touch: drag = scrub (the lanes move under the fixed playhead);
-// tap = select the lane's thing; wheel = scroll the lanes, ctrl + wheel =
-// zoom.
-timeline_touch :: proc(a: ^App, t: ui.Touch) {
-	_, _, dp := pf.size_get(&a.plat)
-	per := a.ed.view.frame_dp * dp
-	if t.kind == .Wheel {
-		timeline_wheel(a, t, dp)
-		return
-	}
-	g := &a.ed.gesture
-	tap := gesture_track(a, t)
-	if t.kind == .Pointer_Move && g.moved && t.pointer == g.pointer {
-		length := core.project_length_get(&a.project)
-		a.play.t = clamp(g.t - f64((t.pos.x - g.start.x) / per), 0, f64(max(length - 1, 0)))
-		a.play.playing = false
-		a.ed.dirty = true
-	}
-	if tap {
-		timeline_tap(a, t, dp)
-	}
-}
-
 timeline_wheel :: proc(a: ^App, t: ui.Touch, dp: f32) {
 	v := &a.ed.view
 	if t.ctrl {
-		v.frame_dp = clamp(v.frame_dp * (1.25 if t.wheel > 0 else 0.8), 0.25, 64)
+		v.frame_dp = clamp(v.frame_dp * (1.25 if t.wheel > 0 else 0.8), ZOOM_MIN, ZOOM_MAX)
 		return
 	}
 	v.top = max(v.top - t.wheel * 40 * dp, 0)
@@ -69,8 +57,7 @@ timeline_wheel :: proc(a: ^App, t: ui.Touch, dp: f32) {
 // selects what is under the finger. A selected subtitle fills the
 // Subtitle sheet, so the sheet edits it.
 timeline_tap :: proc(a: ^App, t: ui.Touch, dp: f32) {
-	s := Span{{0, 0, t.size.x, t.size.y}, t.size.x / 2, a.play.t, a.ed.view.frame_dp * dp}
-	frame := int(s.t + f64((t.pos.x - s.mid) / s.per))
+	frame := int(touch_frame_get(a, t, dp))
 	for l in lanes_build(&a.project, dp, a.ed.view.top) {
 		if t.pos.y < l.y || t.pos.y >= l.y + l.h {
 			continue
@@ -142,19 +129,6 @@ board_card_find :: proc(a: ^App, pos: [2]f32, width, dp: f32) -> int {
 	col, row := int((pos.x - gap) / (w + gap)), int((pos.y - gap) / (h + gap))
 	i := row * cols + col
 	return i if col < cols && i < len(a.project.cuts) && pos.x >= gap && pos.y >= gap else -1
-}
-
-// stage_touch: a tap selects the top layer under the finger (its box), or
-// the camera where there is none.
-stage_touch :: proc(a: ^App, t: ui.Touch) {
-	if !gesture_track(a, t) {
-		return
-	}
-	a.ed.sel = {.Camera, 0}
-	if id, ok := layer_under_find(a, t); ok {
-		a.ed.sel = {.Layer, id}
-	}
-	a.ed.dirty = true
 }
 
 layer_under_find :: proc(a: ^App, t: ui.Touch) -> (core.Id, bool) {
